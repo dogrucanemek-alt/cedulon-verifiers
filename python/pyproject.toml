@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cedulon-verify"
+version = "0.1.0"
+description = "Independent verifiers for Cedulon spend receipts, epoch checkpoints and hybrid-signed spend receipts."
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = ["cryptography>=48"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Security :: Cryptography",
+]
+
+[project.urls]
+Repository = "https://github.com/dogrucanemek-alt/cedulon-verifiers"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cedulon_verify"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
