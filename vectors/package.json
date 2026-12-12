@@ -4,9 +4,10 @@
   "type": "module",
   "description": "Generates the shared verifier vectors and records the reference implementation's verdict for each.",
   "scripts": {
-    "generate": "node generate-receipts.mjs"
+    "generate": "node generate-receipts.mjs && node generate-checkpoints.mjs"
   },
   "dependencies": {
+    "@cedulon/checkpoint": "0.21.1",
     "@cedulon/cose": "0.21.1",
     "@cedulon/receipts": "0.21.1"
   }

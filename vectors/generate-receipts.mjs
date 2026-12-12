@@ -2,20 +2,10 @@
 // each with the verdict of the published reference implementation
 // (@cedulon/receipts@0.21.1, verifyReceiptUnderPin). Keys are the RFC 8032
 // Section 7.1 TEST 1 and TEST 2 seeds, so every signature is reproducible.
-import { createHash, createPrivateKey, createPublicKey, sign } from "node:crypto";
+import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
-import { cborMap, encodeCbor } from "@cedulon/cose";
 import { verifyReceiptUnderPin } from "@cedulon/receipts";
-
-const PKCS8_ED25519 = "302e020100300506032b657004220420";
-function keyFromSeed(seedHex) {
-  const privateKey = createPrivateKey({ key: Buffer.from(PKCS8_ED25519 + seedHex, "hex"), format: "der", type: "pkcs8" });
-  const publicKeyPem = createPublicKey(privateKey).export({ type: "spki", format: "pem" }).toString();
-  const spki = createPublicKey(privateKey).export({ type: "spki", format: "der" });
-  return { privateKey, publicKeyPem, kid: createHash("sha256").update(spki).digest().subarray(0, 8) };
-}
-const ISSUER = keyFromSeed("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60");
-const OTHER = keyFromSeed("4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb");
+import { ISSUER, KEYS, OTHER, byEncodedKey, cborMap, enc, hex, header as coseHeader, rawMap, recorder, signSign1 } from "./lib.mjs";
 
 const CTY_RECEIPT = "application/cedulon-receipt+cbor";
 const LABELS = [
@@ -30,8 +20,6 @@ const BASE = {
   nonce: "n100000000000000", prevReceiptHash: null, outcome: "settled",
 };
 
-const hex = (bytes) => Buffer.from(bytes).toString("hex");
-const enc = (value) => Buffer.from(encodeCbor(value));
 
 function claimEntries(claims, { drop = [], extra = [] } = {}) {
   const out = [];
@@ -41,36 +29,11 @@ function claimEntries(claims, { drop = [], extra = [] } = {}) {
   }
   return [...out, ...extra];
 }
-function header({ cty = CTY_RECEIPT, kid = ISSUER.kid, alg = -19, extra = [] } = {}) {
-  return enc(cborMap([[1, alg], [3, cty], [4, new Uint8Array(kid)], ...extra]));
-}
-function signSign1(protectedBytes, payload, key = ISSUER, { unprotected = cborMap([]) } = {}) {
-  const toBeSigned = enc(["Signature1", new Uint8Array(protectedBytes), new Uint8Array(0), new Uint8Array(payload)]);
-  const signature = sign(null, toBeSigned, key.privateKey);
-  return enc([new Uint8Array(protectedBytes), unprotected, new Uint8Array(payload), new Uint8Array(signature)]);
-}
+const header = (opts = {}) => coseHeader({ cty: CTY_RECEIPT, ...opts });
 function presented(coseBytes, claims, over = {}) {
   return { claims, signature: "", publicKeyPem: ISSUER.publicKeyPem, encoding: "cose", coseHex: hex(coseBytes), ...over };
 }
-// A CBOR map head followed by already-encoded pairs, in the order given.
-function rawMap(pairs) {
-  const n = pairs.length;
-  const head = n < 24 ? Buffer.from([0xa0 | n]) : Buffer.from([0xb8, n]);
-  return Buffer.concat([head, ...pairs.map(([k, v]) => Buffer.concat([enc(k), Buffer.isBuffer(v) ? v : enc(v)]))]);
-}
-
-const cases = [];
-function add(id, note, p, pin = "issuer") {
-  let ok;
-  let threw = false;
-  try {
-    ok = verifyReceiptUnderPin(p, pin === "issuer" ? ISSUER.publicKeyPem : OTHER.publicKeyPem) === true;
-  } catch {
-    ok = false;
-    threw = true;
-  }
-  cases.push({ id, note, pin, presented: p, reference: { ok, ...(threw ? { threw: true } : {}) } });
-}
+const { cases, add } = recorder(verifyReceiptUnderPin);
 const honest = (claims, opts) => presented(signSign1(header(), enc(cborMap(claimEntries(claims, opts)))), claims);
 
 // Honest receipts.
@@ -123,8 +86,8 @@ add("trailing-octet", "one octet after the COSE_Sign1", presented(Buffer.concat(
 
 // Payload encodings that are not deterministic, re-signed under the pin.
 const pairs = claimEntries(BASE);
-add("payload-duplicate-key", "a claim label repeated", presented(signSign1(header(), rawMap([...pairs, pairs[0]].sort((a, b) => Buffer.compare(enc(a[0]), enc(b[0]))))), BASE));
-const swapped = [...pairs].sort((a, b) => Buffer.compare(enc(a[0]), enc(b[0])));
+add("payload-duplicate-key", "a claim label repeated", presented(signSign1(header(), rawMap([...pairs, pairs[0]].sort(byEncodedKey))), BASE));
+const swapped = [...pairs].sort(byEncodedKey);
 [swapped[0], swapped[1]] = [swapped[1], swapped[0]];
 add("payload-unsorted", "two claim labels out of order", presented(signSign1(header(), rawMap(swapped)), BASE));
 add(
@@ -133,7 +96,7 @@ add(
   presented(
     signSign1(
       header(),
-      rawMap([...pairs].sort((a, b) => Buffer.compare(enc(a[0]), enc(b[0]))).map(([k, v]) => [k, k === -70004 ? Buffer.from("7803555344", "hex") : v])),
+      rawMap([...pairs].sort(byEncodedKey).map(([k, v]) => [k, k === -70004 ? Buffer.from("7803555344", "hex") : v])),
     ),
     BASE,
   ),
@@ -152,7 +115,7 @@ add("signature-bit-flip", "the last signature bit flipped", (() => { const b = B
 const out = {
   format: "cedulon-verifier-vectors/receipts/1",
   reference: "@cedulon/receipts@0.21.1 verifyReceiptUnderPin",
-  keys: { issuer: ISSUER.publicKeyPem, other: OTHER.publicKeyPem, seeds: "RFC 8032 Section 7.1 TEST 1 (issuer) and TEST 2 (other)" },
+  keys: KEYS,
   cases,
 };
 writeFileSync(new URL("./receipts-v1.json", import.meta.url), JSON.stringify(out, null, 2) + "\n");
