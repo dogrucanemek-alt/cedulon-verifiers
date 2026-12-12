@@ -89,6 +89,8 @@ add("pq-pair-digest-wrong", "cedulon-pair digest over other bytes", wrap({ pqCos
 add("pq-pair-order", "cedulon-pair algorithms in the other order", wrap({ pqCoseHex: pqHalf({ pair: [1, [-50, -19], createHash("sha384").update(classicBytes).digest()] }) }));
 add("pq-pair-version-2", "cedulon-pair version 2", wrap({ pqCoseHex: pqHalf({ pair: [2, [-19, -50], createHash("sha384").update(classicBytes).digest()] }) }));
 add("pq-extra-label", "an extra protected label on the PQ half", wrap({ pqCoseHex: pqHalf({ extra: [[16, 61]] }) }));
+add("pq-bstr-label", "a byte-string key in the PQ protected header", wrap({ pqCoseHex: pqHalf({ extra: [[new Uint8Array([0]), 1]] }) }));
+add("pq-array-label", "an array key in the PQ protected header", wrap({ pqCoseHex: pqHalf({ extra: [[[1], 1]] }) }));
 add("pq-crit-alg", "crit naming alg on the PQ half", wrap({ pqCoseHex: pqHalf({ extra: [[2, [1]]] }) }));
 add("pq-crit-pair", "crit naming cedulon-pair", wrap({ pqCoseHex: pqHalf({ extra: [[2, ["cedulon-pair"]]] }) }));
 add("pq-payload-differs", "the PQ payload differs from the classic payload", wrap({ pqCoseHex: pqHalf({ payload: enc(cborMap([[-70001, "x"]])) }) }));
