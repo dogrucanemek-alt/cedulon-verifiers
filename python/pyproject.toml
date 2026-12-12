@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "cedulon-verify"
-version = "0.1.2"
+version = "0.1.3"
 description = "Independent verifiers for Cedulon spend receipts, epoch checkpoints and hybrid-signed spend receipts."
 readme = "README.md"
 license = "Apache-2.0"

@@ -3,7 +3,7 @@
 // (@cedulon/checkpoint@0.21.1, verifyCheckpointUnderPin).
 import { writeFileSync } from "node:fs";
 import { verifyCheckpointUnderPin } from "@cedulon/checkpoint";
-import { ISSUER, KEYS, OTHER, byEncodedKey, cborMap, enc, hex, header as coseHeader, rawMap, recorder, signSign1 } from "./lib.mjs";
+import { ISSUER, KEYS, OTHER, byEncodedKey, cborMap, enc, hex, header as coseHeader, raw, rawMap, recorder, signSign1 } from "./lib.mjs";
 
 const CTY_CHECKPOINT = "application/cedulon-checkpoint+cbor";
 const LABELS = [
@@ -92,6 +92,108 @@ add("presented-claims-not-object", "claims is a string", presented(honestBytes, 
 add("presented-unknown-member", "the presented claims carry a member no table names", presented(honestBytes, { ...BASE, note: "beside" }));
 add("presented-hex-upper", "coseHex in uppercase", presented(honestBytes, BASE, { coseHex: hex(honestBytes).toUpperCase() }));
 add("signature-bit-flip", "the last signature bit flipped", (() => { const b = Buffer.from(honestBytes); b[b.length - 1] ^= 1; return presented(b, BASE); })());
+
+// The claim matrix of a checkpoint, re-signed under the pin.
+const MAX_SAFE = 9007199254740991;
+/** The honest claims with one label's value given as raw CBOR. */
+const withRaw = (name, rawHex, claims = BASE) => {
+  const label = LABELS.find(([n]) => n === name)[1];
+  const list = entries(claims).map(([k, v]) => [k, k === label ? Buffer.from(rawHex, "hex") : v]);
+  return presented(signSign1(header(), rawMap(list.sort(byEncodedKey))), claims);
+};
+for (const name of ["epoch", "receiptCount"]) {
+  add(`uint-${name}-zero`, `${name} 0`, signed({ ...BASE, [name]: 0 }));
+  add(`uint-${name}-max-safe`, `${name} 2^53-1`, signed({ ...BASE, [name]: MAX_SAFE }));
+}
+add("uint-startMs-zero", "startMs 0", signed({ ...BASE, startMs: 0 }));
+add("uint-endMs-max-safe", "endMs 2^53-1", signed({ ...BASE, endMs: MAX_SAFE }));
+add("uint-startMs-max-safe", "startMs 2^53-1 with endMs 2^53-1, an empty window", signed({ ...BASE, startMs: MAX_SAFE, endMs: MAX_SAFE }));
+add("uint-startMs-below-max-safe", "startMs 2^53-2 with endMs 2^53-1", signed({ ...BASE, startMs: MAX_SAFE - 1, endMs: MAX_SAFE }));
+add("uint-endMs-zero", "endMs 0 with startMs 0, an empty window", signed({ ...BASE, startMs: 0, endMs: 0 }));
+for (const name of ["epoch", "startMs", "endMs", "receiptCount"]) {
+  if (name !== "receiptCount") add(`uint-${name}-negative`, `${name} -1`, signed({ ...BASE, [name]: -1 }));
+  add(`uint-${name}-above-max-safe`, `${name} 2^53, one above the range`, withRaw(name, "1b0020000000000000"));
+  add(`uint-${name}-null`, `${name} is null`, signed({ ...BASE, [name]: null }));
+  add(`uint-${name}-bool`, `${name} is a bool`, signed({ ...BASE, [name]: true }));
+  if (name !== "epoch") add(`uint-${name}-text`, `${name} is text`, signed({ ...BASE, [name]: String(BASE[name]) }));
+}
+for (const name of ["chainHeadHash", "prevCheckpointHash"]) {
+  add(`hash-${name}-63`, `${name} of 63 digits`, signed({ ...BASE, [name]: "ab".repeat(31) + "a" }));
+  add(`hash-${name}-65`, `${name} of 65 digits`, signed({ ...BASE, [name]: "ab".repeat(32) + "a" }));
+  add(`hash-${name}-nonhex`, `${name} of 64 characters outside hex`, signed({ ...BASE, [name]: "zz".repeat(32) }));
+  add(`hash-${name}-number`, `${name} is a number`, signed({ ...BASE, [name]: 7 }));
+}
+add("hash-prev-upper", "prevCheckpointHash in uppercase", signed({ ...BASE, prevCheckpointHash: "CD".repeat(32) }));
+add("totals-key-not-text", "a totals key that is an integer", withRaw("totals", "a1016133"));
+add("totals-value-null", "a totals amount that is null", signed({ ...BASE, totals: { USD: null } }));
+add("totals-value-object", "a totals amount that is a map", withRaw("totals", "a163555344a0"));
+add("totals-duplicate-currency", "a totals currency repeated", withRaw("totals", "a263555344613363555344613"+"3"));
+{
+  const two = { ...BASE, totals: { EUR: "5", USD: "3" } };
+  add("totals-presented-reordered", "the same totals presented in another member order", presented(signSign1(header(), enc(cborMap(entries(two)))), { ...two, totals: { USD: "3", EUR: "5" } }));
+}
+add("totals-presented-null", "signed totals, presented null", presented(signSign1(header(), payload), { ...BASE, totals: null }));
+{
+  const redacted = { ...BASE, totals: null };
+  add("totals-presented-map", "signed null totals, presented a map", presented(signSign1(header(), enc(cborMap(entries(redacted)))), BASE));
+}
+const honestCp = signSign1(header(), payload);
+add("presented-encoding-absent", "no encoding member", (() => { const x = presented(honestCp, BASE); delete x.encoding; return x; })());
+add("presented-encoding-null", "encoding is null", presented(honestCp, BASE, { encoding: null }));
+add("redaction-flag-only", "signed totals, with a presented member saying the totals are redacted", presented(honestCp, BASE, { totalsRedacted: true }));
+for (const [name] of LABELS) {
+  add(`presented-missing-${name}`, `the presented claims lack ${name}`, presented(honestCp, (({ [name]: _, ...rest }) => rest)(BASE)));
+}
+add("presented-uint-exponent", "epoch written 1e0", presented(honestCp, { ...BASE, epoch: raw("1e0") }));
+// COSE structure and headers of a checkpoint, re-signed under the pin.
+{
+  const cpPayload = payload;
+  const P = new Uint8Array(header());
+  const L = new Uint8Array(cpPayload);
+  const S = new Uint8Array(honestCp.subarray(honestCp.length - 64));
+  const outer = (items) => presented(enc(items), BASE);
+  const kid = new Uint8Array(ISSUER.kid);
+  const prot = (entries) => enc(cborMap(entries));
+  const at = (protectedBytes) => presented(signSign1(protectedBytes, cpPayload), BASE);
+  add("sign1-not-array", "the COSE_Sign1 is a map", outer(cborMap([[1, P]])));
+  add("sign1-length-3", "a COSE_Sign1 of three items", outer([P, cborMap([]), L]));
+  add("sign1-length-5", "a COSE_Sign1 of five items", outer([P, cborMap([]), L, S, new Uint8Array(0)]));
+  add("sign1-protected-type", "the protected item is an integer", outer([1, cborMap([]), L, S]));
+  add("sign1-payload-type", "the payload item is text", outer([P, cborMap([]), "payload", S]));
+  add("sign1-signature-type", "the signature item is text", outer([P, cborMap([]), L, "signature"]));
+  add("sign1-unprotected-null", "the unprotected item is null", outer([P, null, L, S]));
+  add("sign1-unprotected-array", "the unprotected item is an array", outer([P, [], L, S]));
+  add("trailing-octet", "one octet after the COSE_Sign1", presented(Buffer.concat([honestCp, Buffer.from([0])]), BASE));
+  add("protected-not-map", "the protected bytes hold an array", at(enc([1, -19])));
+  add("header-missing-alg", "no alg", at(prot([[3, CTY_CHECKPOINT], [4, kid]])));
+  add("header-missing-cty", "no content type", at(prot([[1, -19], [4, kid]])));
+  add("header-missing-kid", "no kid", at(prot([[1, -19], [3, CTY_CHECKPOINT]])));
+  add("header-alg-text", "alg is text", at(prot([[1, "EdDSA"], [3, CTY_CHECKPOINT], [4, kid]])));
+  add("header-cty-number", "content type is an integer", at(prot([[1, -19], [3, 60], [4, kid]])));
+  add("header-kid-text", "kid is text", at(prot([[1, -19], [3, CTY_CHECKPOINT], [4, "kid"]])));
+  add("header-kid-7", "a kid of 7 octets", at(prot([[1, -19], [3, CTY_CHECKPOINT], [4, kid.subarray(0, 7)]])));
+  add("header-extra-label", "an extra protected label (typ 16)", at(header({ extra: [[16, 61]] })));
+  add("header-crit-all", "crit naming alg, content type and kid", at(header({ extra: [[2, [1, 3, 4]]] })));
+  add("header-crit-empty", "an empty crit array", at(header({ extra: [[2, []]] })));
+  add("header-crit-repeat", "crit naming alg twice", at(header({ extra: [[2, [1, 1]]] })));
+  add("header-crit-unknown", "crit naming an unknown label", at(header({ extra: [[2, [99]]] })));
+  add("header-crit-text", "crit is text", at(header({ extra: [[2, "alg"]] })));
+  add("payload-not-map", "the payload is an array", presented(signSign1(header(), enc([1, 2])), BASE));
+  add("header-kid-9", "a kid of 9 octets", at(prot([[1, -19], [3, CTY_CHECKPOINT], [4, new Uint8Array([...kid, 0])]])));
+  add("header-crit-alg", "crit naming alg", at(header({ extra: [[2, [1]]] })));
+  add("header-crit-cty", "crit naming content type", at(header({ extra: [[2, [3]]] })));
+  add("header-crit-kid", "crit naming kid", at(header({ extra: [[2, [4]]] })));
+  add("header-crit-entry-text", "crit holds a text entry", at(header({ extra: [[2, ["alg"]]] })));
+  add("header-crit-missing-target", "crit naming kid, with no kid", at(prot([[1, -19], [2, [4]], [3, CTY_CHECKPOINT]])));
+  const sortedCp = entries(BASE).sort(byEncodedKey);
+  const extraInt = (h) => presented(signSign1(header(), rawMap([...sortedCp, [-79999, Buffer.from(h, "hex")]].sort(byEncodedKey))), BASE);
+  add("payload-int-min-safe", "an ignored label holding -(2^53-1)", extraInt("3b001ffffffffffffe"));
+  add("payload-int-below-min-safe", "an ignored label holding -2^53", extraInt("3b001fffffffffffff"));
+  add("payload-int-max-safe", "an ignored label holding 2^53-1", extraInt("1b001fffffffffffff"));
+  add("payload-int-above-max-safe", "an ignored label holding 2^53", extraInt("1b0020000000000000"));
+}
+
+add("presented-uint-overflow", "epoch written 1e400, which is not finite", presented(honestCp, { ...BASE, epoch: raw("1e400") }));
 
 const out = {
   format: "cedulon-verifier-vectors/checkpoints/1",

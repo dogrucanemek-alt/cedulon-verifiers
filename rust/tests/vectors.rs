@@ -3,7 +3,7 @@
 
 use cedulon_verify::cbor::Cbor;
 use cedulon_verify::hybrid::labels_within;
-use cedulon_verify::{HybridPair, verify_checkpoint, verify_hybrid_receipt, verify_receipt};
+use cedulon_verify::{verify_checkpoint, verify_hybrid_receipt_json, verify_receipt};
 use serde_json::Value;
 use std::path::Path;
 
@@ -45,18 +45,6 @@ fn cases(f: &Value, expected: usize) -> &Vec<Value> {
     cases
 }
 
-fn pairs_of(policy: &Value) -> Vec<HybridPair> {
-    policy["receiptPairs"]
-        .as_array()
-        .expect("receipt pairs")
-        .iter()
-        .map(|p| HybridPair {
-            ed25519_spki: p["ed25519Spki"].as_str().expect("ed25519Spki").into(),
-            ml_dsa87_spki: p["mlDsa87Spki"].as_str().expect("mlDsa87Spki").into(),
-        })
-        .collect()
-}
-
 fn reference(c: &Value) -> bool {
     c["reference"]["ok"].as_bool().expect("reference verdict")
 }
@@ -83,7 +71,7 @@ fn pin<'a>(f: &'a Value, c: &Value) -> &'a str {
 fn receipt_vectors() {
     let f = load("receipts-v1.json");
     let mut failures = Vec::new();
-    for c in cases(&f, 56) {
+    for c in cases(&f, 155) {
         let r = verify_receipt(&c["presented"], pin(&f, c));
         let id = format!("receipts/{}", c["id"].as_str().unwrap());
         check(
@@ -101,7 +89,7 @@ fn receipt_vectors() {
 fn checkpoint_vectors() {
     let f = load("checkpoints-v1.json");
     let mut failures = Vec::new();
-    let ids: Vec<String> = cases(&f, 44)
+    let ids: Vec<String> = cases(&f, 133)
         .iter()
         .map(|c| format!("checkpoints/{}", c["id"].as_str().unwrap()))
         .collect();
@@ -111,7 +99,7 @@ fn checkpoint_vectors() {
             "known split {split} is not in the file"
         );
     }
-    for c in cases(&f, 44) {
+    for c in cases(&f, 133) {
         let r = verify_checkpoint(&c["presented"], pin(&f, c));
         let id = format!("checkpoints/{}", c["id"].as_str().unwrap());
         check(
@@ -128,22 +116,60 @@ fn checkpoint_vectors() {
 #[test]
 fn hybrid_vectors() {
     let f = load("hybrid-v1.json");
-    let file_pairs = pairs_of(&f["policy"]);
+    let named: Vec<&str> = f["draftNamedDetails"]
+        .as_array()
+        .expect("draftNamedDetails")
+        .iter()
+        .map(|d| d.as_str().expect("detail"))
+        .collect();
+    assert!(!named.is_empty(), "the vectors name no draft details");
     let mut failures = Vec::new();
-    for c in cases(&f, 43) {
+    for c in cases(&f, 211) {
         // A case's own policy replaces the file's for that case.
-        let own = c.get("policy").map(pairs_of);
-        let r = verify_hybrid_receipt(&c["evidence"], own.as_deref().unwrap_or(&file_pairs));
+        let policy = c.get("policy").unwrap_or(&f["policy"]);
+        let r = verify_hybrid_receipt_json(&c["evidence"], &policy["receiptPairs"]);
         let id = format!("hybrid/{}", c["id"].as_str().unwrap());
+        let (code, detail) = (c["reference"]["code"].as_str(), c["reference"]["detail"].as_str());
+        let got = format!(
+            "this verifier: {} {}; reference: {} {}",
+            r.code,
+            r.detail,
+            code.unwrap_or(""),
+            detail.unwrap_or("")
+        );
         check(
             &mut failures,
             &id,
             r.ok,
             reference(c),
-            &format!("{} / {} {}", c["note"], r.code, r.detail),
+            &format!("{} / {got}", c["note"]),
         );
+        if reference(c) {
+            continue;
+        }
+        // The first failing step: the code always, the detail when pq-hybrid-01 names it.
+        if Some(r.code) != code {
+            failures.push(format!("{id} code: {got}"));
+        }
+        if let Some(d) = detail
+            && named.contains(&d)
+            && r.detail != d
+        {
+            failures.push(format!("{id} detail: {got}"));
+        }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// A missing pair list is a refusal of the policy, not a panic.
+#[test]
+fn missing_pair_list_is_a_refusal() {
+    let f = load("hybrid-v1.json");
+    let r = verify_hybrid_receipt_json(&f["cases"][0]["evidence"], &Value::Null);
+    assert_eq!(
+        (r.ok, r.code, r.detail.as_str()),
+        (false, "hybrid-pin-invalid", "pair-missing")
+    );
 }
 
 /// A protected header key of a type that is neither an integer nor text is not a profile label:
@@ -171,4 +197,26 @@ fn labels_within_refuses_other_key_types() {
         labels_within(&own, &[1], &["cedulon-pair"]),
         "the profile's own labels were refused"
     );
+}
+
+/// The deterministic decoder reaches the reference decoder's result on every raw input.
+#[test]
+fn cbor_vectors() {
+    let f = load("cbor-v1.json");
+    let cases = f["cases"].as_array().expect("cases");
+    assert!(!cases.is_empty(), "no cbor cases");
+    let mut failures = Vec::new();
+    for c in cases {
+        let data = hex::decode(c["hex"].as_str().expect("hex")).expect("hex digits");
+        let got = cedulon_verify::cbor::decode(&data).err();
+        let ok = c["reference"]["ok"].as_bool().expect("ok");
+        let name = c["reference"]["name"].as_str();
+        if got.is_none() != ok || (!ok && got != name) {
+            failures.push(format!(
+                "cbor/{}: this decoder {got:?}, reference {}",
+                c["id"], c["reference"]
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

@@ -12,7 +12,7 @@ fn check(receipt_json: &str, issuer_pin_pem: &str) -> Result<(), String> {
 }
 ```
 
-`verify_checkpoint` checks an epoch checkpoint the same way, and `verify_hybrid_receipt` checks hybrid receipt evidence against the configured Ed25519 and ML-DSA-87 key pairs.
+`verify_checkpoint` checks an epoch checkpoint the same way, and `verify_hybrid_receipt` checks hybrid receipt evidence against the configured Ed25519 and ML-DSA-87 key pairs. The pair list is checked as a whole before the evidence is read: 1 to 32 well-formed entries, or `hybrid-pin-invalid`. `verify_hybrid_receipt_json` takes the list as JSON and also checks the shape of each entry.
 
 The crate enables the `arbitrary_precision` feature of `serde_json`, to defer the binary64 conversion of a JSON number until it is compared. Exponent notation may be normalized during parsing. Cargo may unify this feature with other normal dependencies that use the same resolved version of `serde_json`.
 

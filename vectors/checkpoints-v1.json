@@ -1054,6 +1054,2132 @@
       "reference": {
         "ok": false
       }
+    },
+    {
+      "id": "uint-epoch-zero",
+      "note": "epoch 0",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 0,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4003a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840098be0b5f1f6d0ead071a5f193b7e8bc630840442e4b9763e276499118e27a265ba94af76ed6f5abcf8d2bda11e7a1bc6f8ad1489a3bae62e5455782fecc3900"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "uint-epoch-max-safe",
+      "note": "epoch 2^53-1",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 9007199254740991,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a0588aa73a000111d41b001fffffffffffff3a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840f282b7daf3d227167eb3e6cd302c32b79e7c8b14adfdf34dfe057ae2908761993f60e2b2978f370012b847abe04496472dff50f665238388dd58260868fc7b02"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "uint-receiptCount-zero",
+      "note": "receiptCount 0",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 0,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7003a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840a9587fb61710c70fe4573eace35bcb02091a490b099bf151360f2813a58c119532d4e5958b57c0f26355a62d5df09ba2be2fd61243d7000a7e891bf828b24a05"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "uint-receiptCount-max-safe",
+      "note": "receiptCount 2^53-1",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 9007199254740991,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a0588aa73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d71b001fffffffffffff3a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840810fc47b9f7eed7b944640ffb0e1c6068bf9c6c40fce7039e5b9753d056f10ceb0e2ae5045afc7d32a244ebcee0f141f244a78d4f55f1aae1d6a8bc6d86c170a"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "uint-startMs-zero",
+      "note": "startMs 0",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 0,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a0587aa73a000111d4013a000111d5003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658403f531f51a9dcdc8dd86061b395f008bfe3f234f051331888f04f7b4425501dbdb6f8a7d3176c066ec5547229f03b375841ac0660d4f7ca7e664fcbae9b77b904"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "uint-endMs-max-safe",
+      "note": "endMs 2^53-1",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 9007199254740991,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b001fffffffffffff3a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf6584018854869a911073bae70adda5f4c0f47d9283129f74763a00fca39466d6d8591de5bae645d33e37503edf7bae78f6f12c3d414b69cdc04f375ac9e340c4ab908"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "uint-startMs-max-safe",
+      "note": "startMs 2^53-1 with endMs 2^53-1, an empty window",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 9007199254740991,
+          "endMs": 9007199254740991,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b001fffffffffffff3a000111d61b001fffffffffffff3a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658405e4f6becc89da2e8ea3f509434c949e99cbfa980b564970b4f7aa0377bef5d5603c9a350e4312ae874fe4d1f677878c206950030d47d18bba2b0361a2c369e0a"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "uint-startMs-below-max-safe",
+      "note": "startMs 2^53-2 with endMs 2^53-1",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 9007199254740990,
+          "endMs": 9007199254740991,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b001ffffffffffffe3a000111d61b001fffffffffffff3a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840c60372eb1faed1b8442a64de42d39dcb148b992c6426a3b6749529c3e67e20ab5aecf29f6e9c5676eb3e3b7ef8a060526290cbd0c5f020c550a4f7c70e2f030b"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "uint-endMs-zero",
+      "note": "endMs 0 with startMs 0, an empty window",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 0,
+          "endMs": 0,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05872a73a000111d4013a000111d5003a000111d6003a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840e3a04cc803807f164b723b42865ec9d5ac4f501d958e44d84278455aba523b96aab5517337ad288a0b709f53d634c573dbe3a042949ecc85f46b4559d166800e"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "uint-epoch-negative",
+      "note": "epoch -1",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": -1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4203a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840f596b72abf7351a4f0b1ab22fa9532c20abddba6a630b8a00cb223f4ce784ae6a75a1d18aa9a07b6464e618723b9545af8ba999b2a09c514e4118d9f94f5540d"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "uint-epoch-above-max-safe",
+      "note": "epoch 2^53, one above the range",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a0588aa73a000111d41b00200000000000003a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658408ef6554b0dd79b3f577357ef38348a524a981b27401593ff16df3e8869796e1657680945620004b589fd1de35ec24e018da530d5bb0eb96c9f6a74548de1fb06"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "uint-epoch-null",
+      "note": "epoch is null",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": null,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4f63a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658400c894c2632e9dcaa400220d382b62f27397ee2fefa2a4ccc0d6758e3eb96a2eb22cc2b4ca5bed85a4ca7fa80dd06c92ae3fc7abc63e28727d65e0a418c4d1905"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "uint-epoch-bool",
+      "note": "epoch is a bool",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": true,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4f53a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf6584009cdd9fe49f50a3f4655e7dd4dcf0deb632d89b0740e3dd10f8072b466a7e145404659e30f79eea480ea0b891bcb66bc635a26ba09d10d182ca611be1acb130a"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "uint-startMs-negative",
+      "note": "startMs -1",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": -1,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a0587aa73a000111d4013a000111d5203a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840439b6e4bcd9002434b9d22e1245d1f85911be6a00c013dd0c26242dc962bc6eb8836743cea1d86309dd9c6f89e0e69f262e79ae1db3b182c23b50ef6a5929803"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "uint-startMs-above-max-safe",
+      "note": "startMs 2^53, one above the range",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b00200000000000003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840d0bf3aa947a6859d3ac9f418a69525eb6180c85d98c88a9ccee62f8413e67ef793d4a3d647773230f3527d58596074fb13152216417d28985549e31c9e91ad0d"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "uint-startMs-null",
+      "note": "startMs is null",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": null,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a0587aa73a000111d4013a000111d5f63a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840437b8928f7648f3cc72abcd208601e2f5e2cde4dda5d89eae2642e7b65f81a3ebdcbbd2e99c8c645c0ba49edecae7d34f6670764135a9cdbe52f675e9812db01"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "uint-startMs-bool",
+      "note": "startMs is a bool",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": true,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a0587aa73a000111d4013a000111d5f53a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840e86d1804f76232d8da0a2d50211a8df45ad1b65cca0a4bad03aac53cce39365f04529764d790e5d3e201541ed02d6f7d10ef3b4d33f38db0ac64eb66e1b83301"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "uint-startMs-text",
+      "note": "startMs is text",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": "1700000000000",
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05887a73a000111d4013a000111d56d313730303030303030303030303a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf6584095ddfb90097da4d257f8c8498ff80679bbec0b72f0566ce7664b858785ac7e7cc418b6dcd4121524c3262cf34cfe9ca90b7737c1634634563872123d21dda10c"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "uint-endMs-negative",
+      "note": "endMs -1",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": -1,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a0587aa73a000111d4013a000111d51b0000018bcfe568003a000111d6203a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658403e924f0f0627121502aa041527ae5280596e503b92d232ba4295c189d3ae8df86194f56b2761d1ae8c088f8a1dffa9272e12fd9662f19d3d1dd3031a358cb200"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "uint-endMs-above-max-safe",
+      "note": "endMs 2^53, one above the range",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b00200000000000003a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658402aea0eaf3872851b8145fea67de24604b1ed99237278399ea0f388df96f319c6b5aaef61f5f8cba714a9a98286d4ed5fc4b32356c37bf7e89b3855506c64b800"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "uint-endMs-null",
+      "note": "endMs is null",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": null,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a0587aa73a000111d4013a000111d51b0000018bcfe568003a000111d6f63a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840e78eba952e3119f6916450faadd2abb2cc470fbbde6541a7409042db98594683c41a53ca28d4a648a298c07233ba290dbc34bff3da4c09b58ef074ff0a91560a"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "uint-endMs-bool",
+      "note": "endMs is a bool",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": true,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a0587aa73a000111d4013a000111d51b0000018bcfe568003a000111d6f53a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840b294008ddeacc7c6483995c946985747594f63eabcaa45576fad994d07cdd9f0578001ac6a62aeade33a8230d31de2beb4b628140dc6648d521c37190db67f0b"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "uint-endMs-text",
+      "note": "endMs is text",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": "1700003600000",
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05887a73a000111d4013a000111d51b0000018bcfe568003a000111d66d313730303030333630303030303a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840a5caa5de254575519e130211f7e8bffbc7ebec76bee06a0c3a0274fe569c12feb38c156216c09593c32640f5481604ea9b5a7b3bd06f17f079e6b87ea7a1bb0d"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "uint-receiptCount-above-max-safe",
+      "note": "receiptCount 2^53, one above the range",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a0588aa73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d71b00200000000000003a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf6584038ef6b3c9f7ec2029ba18df8583205aba326c558478ac63e2006d5951f8057060ebae5edec99050dd791994fe5378d514f86bfb86231e786e9dbb73863f14604"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "uint-receiptCount-null",
+      "note": "receiptCount is null",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": null,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7f63a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840486264d1f12596ec63b800f08c57b58f084ccfcb5c87acc617b22468d28d99e99adbd763d4721b50ff883ab3b2e1557a7a591abfe74ab1dc94d972e7fc3bf200"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "uint-receiptCount-bool",
+      "note": "receiptCount is a bool",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": true,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7f53a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840a31bb9943a702bcfa8040110f6feb3c4c8a3c103db2829daa49a43f21cedf7a396a500722d11bdf7df030d17e0c079baf6b2984db2dd6a0697def2726d638a0c"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "uint-receiptCount-text",
+      "note": "receiptCount is text",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": "2",
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05883a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d761323a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840ff9d42bddc0b31ff49e48db59fd1e847018d67aa61bb17ada276af4a61057425321f19d89a86ba08438b45eac869c649a3d5be91d5e135e60db8517696252f01"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "hash-chainHeadHash-63",
+      "note": "chainHeadHash of 63 digits",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababa",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05881a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d8783f6162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162613a000111d9a16355534461333a000111daf65840445320d2aa80ca3586f18a0e702e020a74cb2966559743b07704935f3cdad4f9d7b69c83d93cbcb6300e4d3d48d18d27f498e3213691782fcf121ea57f0c0606"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "hash-chainHeadHash-65",
+      "note": "chainHeadHash of 65 digits",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "ababababababababababababababababababababababababababababababababa",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05883a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d8784161626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162613a000111d9a16355534461333a000111daf65840fb63947b3ac5a3329a084019869639c476c64bd0cb5adfe88a8f918568a7b9f764baecb85a94be958d19ca739e46fd6aa166eb4f9ed9fc296ed4d6a755976004"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "hash-chainHeadHash-nonhex",
+      "note": "chainHeadHash of 64 characters outside hex",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d878407a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a3a000111d9a16355534461333a000111daf65840e8ee1e664227b44398d5fe5ca3a6046dc50d76bf5e6336ac5f6f0951db1fdb694b5e4860ddc8835fd7e818f99b4294896965c2a6b52b853d55986baf8889d500"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "hash-chainHeadHash-number",
+      "note": "chainHeadHash is a number",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": 7,
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05841a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d8073a000111d9a16355534461333a000111daf65840e752519dc9a99214290f20e5d9a69c7bdf4cc9f8d53953fd5579fd76c37ef0f4a8294c1bf886973b99426a30f84e9bf08659ef6a163254f3d33747880ac4c704"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "hash-prevCheckpointHash-63",
+      "note": "prevCheckpointHash of 63 digits",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": "abababababababababababababababababababababababababababababababa"
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a058c2a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111da783f616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261584090ba3b54c270c6aa986423858c5b3298c5803a21713d3e640b220fe0252da0f1e91e9a1e814af254d5b544ca6ee49c57dc8a511ccf5e8c01c5c7bdb3cacb4008"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "hash-prevCheckpointHash-65",
+      "note": "prevCheckpointHash of 65 digits",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": "ababababababababababababababababababababababababababababababababa"
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a058c4a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111da784161626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162615840d1a982cc18cc964a5d551165c8425b7f33ca2a4eb2d0af6f9ced936e1aa0aaffa1c55c38e34d1398b1d85a64182f75ae8598906492365575a9cbb609a8414c02"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "hash-prevCheckpointHash-nonhex",
+      "note": "prevCheckpointHash of 64 characters outside hex",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a058c3a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111da78407a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a5840f580f94e189372e16dcff9a80c25318af6cfe24758939ab4e22d833989d3eda881089e10acab2bcc26644df1f0f45d06e8f79973de712edbe64c1116d619da07"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "hash-prevCheckpointHash-number",
+      "note": "prevCheckpointHash is a number",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": 7
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111da075840820d3c3588fcfca1bd778ee2fb9d00e55d068d96d7fd496409202dca3f806cbca0f1a42e442145cb2de33892a33471b135b12c9a08346b6ebcba2ec9678ec200"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "hash-prev-upper",
+      "note": "prevCheckpointHash in uppercase",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": "CDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCDCD"
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a058c3a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111da78404344434443444344434443444344434443444344434443444344434443444344434443444344434443444344434443444344434443444344434443444344434458400a8e90a5004823c98cee6b46ae4ab3b2b4d08d8b9ff9e428b16ac552496e21b61ed1265472e89185659cde740fd88238ccbf9577dbfa7b5dbe95751f0d224b07"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "totals-key-not-text",
+      "note": "a totals key that is an integer",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a0587fa73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a10161333a000111daf6584024939ab9b78d5882c6ec6d1122f7edee13be7cde873abe2cd4992c4fa6494f23a4948ab304c1da4a9724bfd4fbd306363243ddeee6df17363827bcd5ec0f3508"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "totals-value-null",
+      "note": "a totals amount that is null",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": null
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05881a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a163555344f63a000111daf65840fbe0c50e5de5f26a250d0591f6656f00ab7adf916af4c74449bc415e28ba961d2a386f54c51caa3cf17306f0cf0f559b52c1d9d7ec881cadf5af1a601f8e6702"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "totals-value-object",
+      "note": "a totals amount that is a map",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05881a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a163555344a03a000111daf65840829977194c94085d554a7c7326924c7a164bdfa9cd9f214b49b2e4f36898fa4f4191080706b6457862243845183fed7e18b3520dce478015cd0ecd5c6b83d101"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "totals-duplicate-currency",
+      "note": "a totals currency repeated",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05888a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a26355534461336355534461333a000111daf658401dad6eab4dfe425c2cc7cd03b94ed5800dbde0b99a7b0997333a9d8e6e7ce0759e32b26bd9ae0bf081f3629873c3bd73e0707a0539bb11c3ca0cdc010174ad0b"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "totals-presented-reordered",
+      "note": "the same totals presented in another member order",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3",
+            "EUR": "5"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05888a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a26345555261356355534461333a000111daf6584039247906e99238a03165756932b02670ba2d0c6949fab5792f776abf8ae32a93c8307c0616279b6d9ee8423458d3c90c003058264e431a5e7a4672279a8d240d"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "totals-presented-null",
+      "note": "signed totals, presented null",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": null,
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658402cbe6bb48dab7390332bc27d75da74e0d04a8d639647f39683927bf5bfd51977547da56e75835c4cb470fa0ff6513262b46028c603e54453f770940192993503"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "totals-presented-map",
+      "note": "signed null totals, presented a map",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a0587ca73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9f63a000111daf6584020fab2429c23e544e0350abec4c151c884ede6ddf5f00db8f4638d3db1be8e92be8e74d3ea19a9c3130948f84f0da61dbd62e6bc3996950194694c6116445004"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "presented-encoding-absent",
+      "note": "no encoding member",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658402cbe6bb48dab7390332bc27d75da74e0d04a8d639647f39683927bf5bfd51977547da56e75835c4cb470fa0ff6513262b46028c603e54453f770940192993503"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "presented-encoding-null",
+      "note": "encoding is null",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": null,
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658402cbe6bb48dab7390332bc27d75da74e0d04a8d639647f39683927bf5bfd51977547da56e75835c4cb470fa0ff6513262b46028c603e54453f770940192993503"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "redaction-flag-only",
+      "note": "signed totals, with a presented member saying the totals are redacted",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658402cbe6bb48dab7390332bc27d75da74e0d04a8d639647f39683927bf5bfd51977547da56e75835c4cb470fa0ff6513262b46028c603e54453f770940192993503",
+        "totalsRedacted": true
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "presented-missing-epoch",
+      "note": "the presented claims lack epoch",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658402cbe6bb48dab7390332bc27d75da74e0d04a8d639647f39683927bf5bfd51977547da56e75835c4cb470fa0ff6513262b46028c603e54453f770940192993503"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "presented-missing-startMs",
+      "note": "the presented claims lack startMs",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658402cbe6bb48dab7390332bc27d75da74e0d04a8d639647f39683927bf5bfd51977547da56e75835c4cb470fa0ff6513262b46028c603e54453f770940192993503"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "presented-missing-endMs",
+      "note": "the presented claims lack endMs",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658402cbe6bb48dab7390332bc27d75da74e0d04a8d639647f39683927bf5bfd51977547da56e75835c4cb470fa0ff6513262b46028c603e54453f770940192993503"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "presented-missing-receiptCount",
+      "note": "the presented claims lack receiptCount",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658402cbe6bb48dab7390332bc27d75da74e0d04a8d639647f39683927bf5bfd51977547da56e75835c4cb470fa0ff6513262b46028c603e54453f770940192993503"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "presented-missing-chainHeadHash",
+      "note": "the presented claims lack chainHeadHash",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658402cbe6bb48dab7390332bc27d75da74e0d04a8d639647f39683927bf5bfd51977547da56e75835c4cb470fa0ff6513262b46028c603e54453f770940192993503"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "presented-missing-totals",
+      "note": "the presented claims lack totals",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658402cbe6bb48dab7390332bc27d75da74e0d04a8d639647f39683927bf5bfd51977547da56e75835c4cb470fa0ff6513262b46028c603e54453f770940192993503"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "presented-missing-prevCheckpointHash",
+      "note": "the presented claims lack prevCheckpointHash",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          }
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658402cbe6bb48dab7390332bc27d75da74e0d04a8d639647f39683927bf5bfd51977547da56e75835c4cb470fa0ff6513262b46028c603e54453f770940192993503"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "presented-uint-exponent",
+      "note": "epoch written 1e0",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1e0,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658402cbe6bb48dab7390332bc27d75da74e0d04a8d639647f39683927bf5bfd51977547da56e75835c4cb470fa0ff6513262b46028c603e54453f770940192993503"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "sign1-not-array",
+      "note": "the COSE_Sign1 is a map",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "a1015833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "sign1-length-3",
+      "note": "a COSE_Sign1 of three items",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "835833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf6"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "sign1-length-5",
+      "note": "a COSE_Sign1 of five items",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "855833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658402cbe6bb48dab7390332bc27d75da74e0d04a8d639647f39683927bf5bfd51977547da56e75835c4cb470fa0ff6513262b46028c603e54453f77094019299350340"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "sign1-protected-type",
+      "note": "the protected item is an integer",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "8401a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658402cbe6bb48dab7390332bc27d75da74e0d04a8d639647f39683927bf5bfd51977547da56e75835c4cb470fa0ff6513262b46028c603e54453f770940192993503"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "sign1-payload-type",
+      "note": "the payload item is text",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a0677061796c6f616458402cbe6bb48dab7390332bc27d75da74e0d04a8d639647f39683927bf5bfd51977547da56e75835c4cb470fa0ff6513262b46028c603e54453f770940192993503"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "sign1-signature-type",
+      "note": "the signature item is text",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf6697369676e6174757265"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "sign1-unprotected-null",
+      "note": "the unprotected item is null",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60f65882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658402cbe6bb48dab7390332bc27d75da74e0d04a8d639647f39683927bf5bfd51977547da56e75835c4cb470fa0ff6513262b46028c603e54453f770940192993503"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "sign1-unprotected-array",
+      "note": "the unprotected item is an array",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60805882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658402cbe6bb48dab7390332bc27d75da74e0d04a8d639647f39683927bf5bfd51977547da56e75835c4cb470fa0ff6513262b46028c603e54453f770940192993503"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "trailing-octet",
+      "note": "one octet after the COSE_Sign1",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658402cbe6bb48dab7390332bc27d75da74e0d04a8d639647f39683927bf5bfd51977547da56e75835c4cb470fa0ff6513262b46028c603e54453f77094019299350300"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "protected-not-map",
+      "note": "the protected bytes hold an array",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "8443820132a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840accc093ba5988775e26e5b72bcb7faed52ad8464673098a6773892af8ac76ff5a1efb208d066010cdcf9065505f586ba4de3781d35662d8d22300cfcadad580a"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "header-missing-alg",
+      "note": "no alg",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845831a20378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658401aff2bff93443d34cc039849326d766956fc05529b23fc0d16e965b394e34afaa67bfb0743b1dcb6266b3c3606db3958ee2da4c600cd83a7fa2ff85ece773e09"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "header-missing-cty",
+      "note": "no content type",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "844da20132044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840bf516526c9292a041d53155e3bc31c18c2598344dfb2c19947b830c05a5e2c5867a75d01149c711e7dcabf05936b404fe4d509ad3e6c6fb9ec2dbef63f203307"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "header-missing-kid",
+      "note": "no kid",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845829a201320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840a30c981b91093f1af060b25e1b75a4601109be0887609618ed17090b1f44b52e4cc22048c76f8b164c981b9bd0f75f1596cfcc1d5316ab055a95f2c7e7b8f10f"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "header-alg-text",
+      "note": "alg is text",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845838a3016545644453410378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658405cf6f708568bc7d457046c99a298e746671e9495211676926b4bdcbe405bf6933cbb4cfce8dce7b444cf3d297ad755eb33ce9b53305bef38b73f6bbd7c189c01"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "header-cty-number",
+      "note": "content type is an integer",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "8450a3013203183c044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840611992b8e776d7a5c24956a924af2e4f3749b78bb3c114b21bf388fb014ea610ec69010df5f952c8fabe5556763d157ef9f2c398b9d233d4d6be63a33fc3d407"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "header-kid-text",
+      "note": "kid is text",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "84582ea301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f7204636b6964a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840a859441b86d83db1ec82d9768dc0ba0dd1424f2d8de21d2ee7a11629cf4af33309825ccce14f6f27646fccb6724eba127121805a9faad15ec521b887c9c3210a"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "header-kid-7",
+      "note": "a kid of 7 octets",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845832a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044706e3fd8fda29bba05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840017d22d356bffefe9ce5ced35fca6b8fa6827ff7b522b20d54fe33184afd57a742a4f8a50eb54b8efdf84ad9f6740b3dbff11c8b18a8704096b857045700e80b"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "header-extra-label",
+      "note": "an extra protected label (typ 16)",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845836a401320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb6010183da05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf6584081887f4d7569496bf9061c113c2ae0c834f3a0f892e6ffabf94a08928253cc347c26bd34a6cce52e35cd311d78631b0b0f13271ec08a993992151f10f2f1a209"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "header-crit-all",
+      "note": "crit naming alg, content type and kid",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845838a4013202830103040378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf6584031961d7563910516493bd88fe2612edb7281e0f14f785165e8341a62a5710c8e72401ad33a9792a76ba93269532fdb206568ba9c722efe0f27fb35384057ae0b"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "header-crit-empty",
+      "note": "an empty crit array",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845835a4013202800378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840865da4bcf373902d73e161db522be87f2e01d7fd7c9d0119e26d031a46931689f86a48bcb88c8f1120a559f165af1226871c9870034ad33423b4e12579bee504"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "header-crit-repeat",
+      "note": "crit naming alg twice",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845837a40132028201010378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658405e585be98e6733db4b1312ebf41f7817da540933403c4d1934c399ea051bf8b350da84cda6dbcff119cbfc00309cc42bb57c72ddc152334eccde6bfff8537a09"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "header-crit-unknown",
+      "note": "crit naming an unknown label",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845837a40132028118630378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840a89a6b9b00548962b5ede0adf07b3cc80ccff4de4efe2bb117489c67e4ab81f204196fbd9cd53b1bda86fbf3610e51febb3accc8fb95f18bd73e856bb6dc5f03"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "header-crit-text",
+      "note": "crit is text",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845838a401320263616c670378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840545e8a44b1c2df956f14995c59b68e0dbc691227cb60c2550b1113954cdc2a994b5f9d32ca544cffab3e8294de36432d4703d18152326c36b4a15f828370600b"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "payload-not-map",
+      "note": "the payload is an array",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a0438201025840744776262c835e8d823ba9e030e89e43330540abdd44ce92724f76c652598f62aac41362a8c79ea358553dafb3554f98e01c39b6ddb4e083fdef42445606440f"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "header-kid-9",
+      "note": "a kid of 9 octets",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845834a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044906e3fd8fda29bb6000a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf6584036a52e2a033918befa3c9f83495110cf3bb28cf072878e061700dae15c96b9bc2a4c4e07fa49a2199d71b46efb685cfa0f79d1248c88fbb33a843fa4f5230c07"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "header-crit-alg",
+      "note": "crit naming alg",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845836a401320281010378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840e0548870f648e742152e29d9df3d752529105105804f859640845890fef320ad7a36cbe4a258efe03173e699dfafd5bff6c8132679392c168aea4c664853ec00"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "header-crit-cty",
+      "note": "crit naming content type",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845836a401320281030378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840b497b1676fe2327b423e31067ca74d31e11f6c8e4bf6ee9d336772c2417c3879ce64fa6e4a7927c27afa278a8ea9f97bff89aa7f5cdfa88f062811c3b6535409"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "header-crit-kid",
+      "note": "crit naming kid",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845836a401320281040378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840349075645dd3290a9ad45ee52d010a4e938d02b6a66550aa79230dbe4e4403196e30b990bf982c75dabc92cb3d1e2ef7f7852dd5c7bd8b9fc4e47a585748de03"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "header-crit-entry-text",
+      "note": "crit holds a text entry",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845839a40132028163616c670378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf65840d5b0eaa47407920f8973b543df5094f4a74b817cce049dd983c482da0355fce034208f6609de18431d06f1efd8b95e7e1929fa8b69164acea3fa1ae1ec3e9708"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "header-crit-missing-target",
+      "note": "crit naming kid, with no kid",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "84582ca301320281040378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658408d7d4fce62a9af78bb168e1b3f7a9830844184e56c3d48d79b7ca262c09964cb75d1341d58139dafe8627e0ee8953ce77fd3f0ea657bba5c5d8926d142c5db09"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "payload-int-min-safe",
+      "note": "an ignored label holding -(2^53-1)",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05890a83a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf63a0001387e3b001ffffffffffffe584081bb015e966ef4d0622b1fe6852d46bb025c3b8a5c8b8bc788f1d0cfdc4573b0319bf2a524b7c6dff966cd57dc6d4734577e15b35d9ec58a3d5041edecafce07"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "payload-int-below-min-safe",
+      "note": "an ignored label holding -2^53",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05890a83a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf63a0001387e3b001fffffffffffff58405c8d321ba0789533bd4022844e6215b478394b36c764d12d8c2028d57e06e0f1c89d1b942a327d0204b2ef04f9e649320e3bc6bfe1f8e9d74b96f9f33a6f3104"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "payload-int-max-safe",
+      "note": "an ignored label holding 2^53-1",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05890a83a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf63a0001387e1b001fffffffffffff584091637f5850ec3f68260e82f74233c2c1d89e3717ac7a0e0ce408e2896f0e66a0c3bced75df2eeb0f458e4d57763642ec32ea874f8ae5c897e5cd114399a7020e"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "payload-int-above-max-safe",
+      "note": "an ignored label holding 2^53",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05890a83a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf63a0001387e1b00200000000000005840aadd7a6ffbb94a0c25b4e2a63f1cb45d8c323683c3f6f0c0ada464dee546d9b8524ccefb175a3452f83ecf1ccb1616da97da678c7f76f0ec1900bcbb411f4008"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "presented-uint-overflow",
+      "note": "epoch written 1e400, which is not finite",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1e400,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05882a73a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf658402cbe6bb48dab7390332bc27d75da74e0d04a8d639647f39683927bf5bfd51977547da56e75835c4cb470fa0ff6513262b46028c603e54453f770940192993503"
+      },
+      "reference": {
+        "ok": false
+      }
     }
   ]
 }

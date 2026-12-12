@@ -43,6 +43,10 @@ def test_same_verdict_as_the_reference(kind, case):
         assert result.ok != reference, f"{kind}/{case['id']} is no longer a split: {split}"
         return
     assert result.ok == reference, f"{kind}/{case['id']}: {case['note']} (this verifier: {result.reason})"
+    if kind == "receipts" and reference:
+        names = set(data["findingNames"])
+        got = sorted(f for f in result.findings if f in names)
+        assert got == sorted(case["reference"]["findings"]), f"receipts/{case['id']} findings: {got} vs {case['reference']['findings']}"
 
 
 HYBRID = loads((VECTOR_DIR / "hybrid-v1.json").read_text(encoding="utf-8"))
@@ -76,11 +80,36 @@ def test_loads_refuses_words_that_are_not_json(word):
 def test_missing_pair_list_is_a_refusal_not_an_exception():
     honest = HYBRID["cases"][0]["evidence"]
     result = verify_hybrid(honest, None, "receipt")
-    assert (result.ok, result.code, result.detail) == (False, "issuer-key-mismatch", "kid")
+    assert (result.ok, result.code, result.detail) == (False, "hybrid-pin-invalid", "pair-missing")
 
 
 @pytest.mark.parametrize("case", HYBRID["cases"], ids=[c["id"] for c in HYBRID["cases"]])
 def test_hybrid_same_verdict_as_the_reference(case):
     policy = case.get("policy", HYBRID["policy"])
     result = verify_hybrid(case["evidence"], policy["receiptPairs"], "receipt")
-    assert result.ok == case["reference"]["ok"], f"hybrid/{case['id']}: {case['note']} (this verifier: {result.code} {result.detail})"
+    ref = case["reference"]
+    got = f"this verifier: {result.code} {result.detail}; reference: {ref.get('code')} {ref.get('detail')}"
+    assert result.ok == ref["ok"], f"hybrid/{case['id']}: {case['note']} ({got})"
+    if not ref["ok"]:
+        # The first failing step: the code always, the detail when pq-hybrid-01 names it.
+        assert result.code == ref["code"], f"hybrid/{case['id']}: {got}"
+        if ref["detail"] in HYBRID["draftNamedDetails"]:
+            assert result.detail == ref["detail"], f"hybrid/{case['id']}: {got}"
+
+
+CBOR = json.loads((VECTOR_DIR / "cbor-v1.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("case", CBOR["cases"], ids=[c["id"] for c in CBOR["cases"]])
+def test_cbor_same_result_as_the_reference(case):
+    from cedulon_verify.cbor import Refusal, decode
+
+    ref = case["reference"]
+    try:
+        decode(bytes.fromhex(case["hex"]))
+        got = None
+    except Refusal as refusal:
+        got = refusal.name
+    assert (got is None) == ref["ok"], f"cbor/{case['id']}: this decoder {got}, reference {ref}"
+    if not ref["ok"]:
+        assert got == ref["name"], f"cbor/{case['id']}: this decoder {got}, reference {ref['name']}"

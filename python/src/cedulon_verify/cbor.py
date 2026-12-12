@@ -92,10 +92,7 @@ def _item(data: bytes, pos: int, depth: int) -> tuple[Value, int]:
             return True, pos
         if info == 22:
             return None, pos
-        if info == 31:
-            raise Refusal("cbor-indefinite")
-        if info in (28, 29, 30):
-            raise Refusal("cbor-indefinite")
+        # A float, any other simple value, a reserved value or a break is not in the profile.
         raise Refusal("cbor-unsupported")
     if major == 6:
         raise Refusal("cbor-unsupported")

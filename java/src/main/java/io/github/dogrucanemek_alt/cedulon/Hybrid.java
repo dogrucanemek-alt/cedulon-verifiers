@@ -1,7 +1,10 @@
 package io.github.dogrucanemek_alt.cedulon;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +21,7 @@ public final class Hybrid {
   private static final String PAIR_LABEL = "cedulon-pair";
   private static final int HEX_MAX = 131072;
   private static final int MLDSA87_SIGNATURE_SIZE = 4627;
+  private static final int PAIRS_MAX = 32;
 
   /**
    * One configured key pair of a role, as public values.
@@ -40,17 +44,77 @@ public final class Hybrid {
     return new Result(false, code, detail);
   }
 
-  private static Object[] mldsaKey(String text) {
-    byte[] der = PublicValue.spkiDer(text);
-    if (!PublicValue.canonicalSpki(der, true)) {
-      return null;
+  /**
+   * Checks the configured list as a whole before any evidence is read (pq-hybrid-01, Policy): 1 to
+   * 32 entries, each value a public value carrying the canonical SPKI of its algorithm, and no two
+   * different DERs of one algorithm sharing a kid. No key is imported here. Details the draft does
+   * not name are this verifier's own. Adds the pins to {@code out}; returns a refusal or null.
+   */
+  private static Result checkPins(List<Pair> pairs, List<byte[][]> out) {
+    if (pairs == null) {
+      return fail("hybrid-pin-invalid", "pair-missing");
     }
-    byte[] raw = Arrays.copyOfRange(der, PublicValue.MLDSA87_PREFIX.length, der.length);
-    try {
-      return new Object[] {new MLDSAPublicKeyParameters(MLDSAParameters.ml_dsa_87, raw), der};
-    } catch (IllegalArgumentException e) {
-      return null;
+    if (pairs.isEmpty() || pairs.size() > PAIRS_MAX) {
+      return fail("hybrid-pin-invalid", "pin-count");
     }
+    Map<String, String> edKids = new HashMap<>();
+    Map<String, String> pqKids = new HashMap<>();
+    for (Pair p : pairs) {
+      if (p == null || p.ed25519Spki() == null || p.mlDsa87Spki() == null) {
+        return fail("hybrid-pin-invalid", "pin-shape");
+      }
+      byte[] ed = PublicValue.spkiDer(p.ed25519Spki());
+      byte[] pq = PublicValue.spkiDer(p.mlDsa87Spki());
+      if (ed == null || pq == null) {
+        return fail("hybrid-pin-invalid", "pin-encoding");
+      }
+      if (!PublicValue.canonicalSpki(ed, false) || !PublicValue.canonicalSpki(pq, true)) {
+        return fail("hybrid-pin-invalid", "pin-der");
+      }
+      if (collides(edKids, ed) || collides(pqKids, pq)) {
+        return fail("hybrid-pin-invalid", "kid-ambiguous");
+      }
+      out.add(new byte[][] {ed, pq});
+    }
+    return null;
+  }
+
+  /** Whether alg is an integer, the content type text, kid a byte string, and crit valid. */
+  private static boolean headerTypesOk(Cbor.CborMap h) {
+    return h.get(1L) instanceof Long && h.get(3L) instanceof String && h.get(4L) instanceof Cbor.Bytes && Cose.critOk(h);
+  }
+
+  private static boolean collides(Map<String, String> seen, byte[] der) {
+    String der16 = HexFormat.of().formatHex(der);
+    String prev = seen.putIfAbsent(HexFormat.of().formatHex(Cose.kidOf(der)), der16);
+    return prev != null && !prev.equals(der16);
+  }
+
+  /**
+   * Verifies hybrid receipt evidence against a pair list given as JSON. Each entry must be an
+   * object with exactly the text members {@code ed25519Spki} and {@code mlDsa87Spki}.
+   *
+   * @param ev the evidence, parsed with {@link Verifier#jsonMapper()}
+   * @param pairs the configured receipt pairs as JSON, or null when the member is missing
+   * @return the verdict
+   */
+  public static Result verifyHybridReceiptJson(JsonNode ev, JsonNode pairs) {
+    if (pairs == null || pairs.isNull() || pairs.isMissingNode()) {
+      return fail("hybrid-pin-invalid", "pair-missing");
+    }
+    if (!pairs.isArray()) {
+      return fail("hybrid-pin-invalid", "pin-count");
+    }
+    List<Pair> typed = new ArrayList<>();
+    for (JsonNode e : pairs) {
+      JsonNode ed = e.get("ed25519Spki");
+      JsonNode pq = e.get("mlDsa87Spki");
+      if (!e.isObject() || e.size() != 2 || ed == null || pq == null || !ed.isTextual() || !pq.isTextual()) {
+        return fail("hybrid-pin-invalid", "pin-shape");
+      }
+      typed.add(new Pair(ed.textValue(), pq.textValue()));
+    }
+    return verifyHybridReceipt(ev, typed);
   }
 
   /** Whether every protected label is one of the allowed integers or texts. */
@@ -71,6 +135,11 @@ public final class Hybrid {
    * @return the verdict
    */
   public static Result verifyHybridReceipt(JsonNode ev, List<Pair> pairs) {
+    List<byte[][]> pins = new ArrayList<>();
+    Result pinRefusal = checkPins(pairs, pins);
+    if (pinRefusal != null) {
+      return pinRefusal;
+    }
     if (ev == null || !ev.isObject()) {
       return fail("pq-suite-mismatch", "wrapper-members");
     }
@@ -126,6 +195,10 @@ public final class Hybrid {
     } catch (Refusal r) {
       return fail("pq-suite-mismatch", r.getMessage());
     }
+    // Header field types and crit are checked in the decode (pq-hybrid-01, Evidence checks 3 and 4).
+    if (!headerTypesOk(c.header())) {
+      return fail("pq-suite-mismatch", "cose-protected-header");
+    }
     // 4. PQ hex and decode.
     Cose.Sign1 q;
     try {
@@ -133,15 +206,22 @@ public final class Hybrid {
     } catch (Refusal r) {
       return fail("pq-signature-bad", r.getMessage());
     }
+    if (!headerTypesOk(q.header())) {
+      return fail("pq-signature-bad", "cose-protected-header");
+    }
     // 5. Profile.
     if (!labelsWithin(c.header(), Set.of(1L, 2L, 3L, 4L), Set.of())
         || !labelsWithin(q.header(), Set.of(1L, 2L, 3L, 4L), Set.of(PAIR_LABEL))) {
       return fail("pq-suite-mismatch", "labels");
     }
-    if (!Cose.critOk(c.header()) || !Cose.critOk(q.header())) {
-      return fail("pq-suite-mismatch", "crit");
+    if (!Long.valueOf(-19).equals(c.header().get(1L))) {
+      return fail("pq-suite-mismatch", "alg");
     }
-    if (!Long.valueOf(-19).equals(c.header().get(1L)) || !Long.valueOf(-50).equals(q.header().get(1L))) {
+    Object pqAlg = q.header().get(1L);
+    if (Long.valueOf(-48).equals(pqAlg) || Long.valueOf(-49).equals(pqAlg)) {
+      return fail("pq-suite-mismatch", "pq-alg");
+    }
+    if (!Long.valueOf(-50).equals(pqAlg)) {
       return fail("pq-suite-mismatch", "alg");
     }
     if (!Cose.CTY_RECEIPT.equals(c.header().get(3L)) || !Cose.CTY_RECEIPT.equals(q.header().get(3L))) {
@@ -186,24 +266,14 @@ public final class Hybrid {
       return fail("pq-suite-mismatch", "claims");
     }
     // 7. A configured pair holding both kids.
-    Ed25519PublicKeyParameters edPub = null;
-    MLDSAPublicKeyParameters pqPub = null;
-    for (Pair p : pairs == null ? List.<Pair>of() : pairs) {
-      if (p == null) {
-        continue;
-      }
-      Object[] e = Cose.ed25519Key(p.ed25519Spki());
-      Object[] m = mldsaKey(p.mlDsa87Spki());
-      if (e == null || m == null) {
-        continue;
-      }
-      if (Arrays.equals(Cose.kidOf((byte[]) e[1]), ck.value()) && Arrays.equals(Cose.kidOf((byte[]) m[1]), qk.value())) {
-        edPub = (Ed25519PublicKeyParameters) e[0];
-        pqPub = (MLDSAPublicKeyParameters) m[0];
+    byte[][] chosen = null;
+    for (byte[][] pin : pins) {
+      if (Arrays.equals(Cose.kidOf(pin[0]), ck.value()) && Arrays.equals(Cose.kidOf(pin[1]), qk.value())) {
+        chosen = pin;
         break;
       }
     }
-    if (pqPub == null) {
+    if (chosen == null) {
       return fail("issuer-key-mismatch", "kid");
     }
     // 8. Lengths, PQ first.
@@ -213,12 +283,21 @@ public final class Hybrid {
     if (c.signature().length != 64) {
       return fail("classic-signature-bad", "classic-signature-length");
     }
-    // 9. Ed25519, then ML-DSA-87 with an empty context.
+    // 9. Ed25519, then ML-DSA-87 with an empty context. A key the platform cannot import is a
+    // failed verification of that half.
+    Ed25519PublicKeyParameters edPub;
+    try {
+      edPub = new Ed25519PublicKeyParameters(chosen[0], PublicValue.ED25519_PREFIX.length);
+    } catch (IllegalArgumentException e) {
+      return fail("classic-signature-bad", "classic-verify");
+    }
     if (!Cose.ed25519Ok(edPub, c)) {
       return fail("classic-signature-bad", "classic-verify");
     }
     boolean pqOk;
     try {
+      MLDSAPublicKeyParameters pqPub = new MLDSAPublicKeyParameters(
+          MLDSAParameters.ml_dsa_87, Arrays.copyOfRange(chosen[1], PublicValue.MLDSA87_PREFIX.length, chosen[1].length));
       MLDSASigner s = new MLDSASigner();
       s.init(false, pqPub);
       byte[] tbs = Cose.sigStructure(q.protectedBytes(), q.payload());

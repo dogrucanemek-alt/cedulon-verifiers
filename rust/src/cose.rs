@@ -105,7 +105,7 @@ pub fn parse_classic(octets: &[u8]) -> Result<Sign1, Refusal> {
 pub use crate::public_value::spki_der;
 
 /// The canonical Ed25519 SPKI is these 12 octets and the 32-octet key: 44 octets in all.
-const ED25519_SPKI_PREFIX: [u8; 12] = [
+pub(crate) const ED25519_SPKI_PREFIX: [u8; 12] = [
     0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00,
 ];
 

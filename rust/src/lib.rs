@@ -10,7 +10,7 @@ use claims::{Claims, decode_checkpoint_claims, decode_receipt_claims, same_claim
 use cose::{CTY_CHECKPOINT, CTY_RECEIPT, hex_bytes, object_hash, parse_classic, verify_sign1};
 use serde_json::Value;
 
-pub use hybrid::{HybridPair, HybridResult, verify_hybrid_receipt};
+pub use hybrid::{HybridPair, HybridResult, verify_hybrid_receipt, verify_hybrid_receipt_json};
 
 /// A verdict and, when it is a refusal, its name.
 #[derive(Debug)]

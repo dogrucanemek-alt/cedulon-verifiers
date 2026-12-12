@@ -80,7 +80,7 @@ class VectorsTest {
   void receiptVectors() throws IOException {
     JsonNode f = load("receipts-v1.json");
     List<String> failures = new ArrayList<>();
-    for (JsonNode c : cases(f, 56)) {
+    for (JsonNode c : cases(f, 155)) {
       Verifier.Result r = Verifier.verifyReceipt(c.get("presented"), pin(f, c));
       check(failures, "receipts/" + c.get("id").textValue(), r.ok(), c.get("reference").get("ok").booleanValue(),
           c.get("note").textValue() + " / " + r.reason());
@@ -91,7 +91,7 @@ class VectorsTest {
   @Test
   void checkpointVectors() throws IOException {
     JsonNode f = load("checkpoints-v1.json");
-    List<JsonNode> all = cases(f, 44);
+    List<JsonNode> all = cases(f, 133);
     Set<String> ids = new HashSet<>();
     all.forEach(c -> ids.add("checkpoints/" + c.get("id").textValue()));
     assertTrue(ids.containsAll(KNOWN_SPLITS.keySet()), "a known split is not in the file");
@@ -109,12 +109,28 @@ class VectorsTest {
     JsonNode f = load("hybrid-v1.json");
     List<Hybrid.Pair> filePairs = pairs(f.get("policy"));
     List<String> failures = new ArrayList<>();
-    for (JsonNode c : cases(f, 43)) {
+    Set<String> named = new HashSet<>();
+    f.get("draftNamedDetails").forEach(d -> named.add(d.textValue()));
+    assertFalse(named.isEmpty(), "the vectors name no draft details");
+    for (JsonNode c : cases(f, 211)) {
       // A case's own policy replaces the file's for that case.
-      List<Hybrid.Pair> p = c.has("policy") ? pairs(c.get("policy")) : filePairs;
-      Hybrid.Result r = Hybrid.verifyHybridReceipt(c.get("evidence"), p);
-      check(failures, "hybrid/" + c.get("id").textValue(), r.ok(), c.get("reference").get("ok").booleanValue(),
-          c.get("note").textValue() + " / " + r.code() + " " + r.detail());
+      JsonNode policy = c.has("policy") ? c.get("policy") : f.get("policy");
+      Hybrid.Result r = Hybrid.verifyHybridReceiptJson(c.get("evidence"), policy.get("receiptPairs"));
+      JsonNode ref = c.get("reference");
+      String id = "hybrid/" + c.get("id").textValue();
+      String got = "this verifier: " + r.code() + " " + r.detail() + "; reference: " + ref.path("code").asText("")
+          + " " + ref.path("detail").asText("");
+      check(failures, id, r.ok(), ref.get("ok").booleanValue(), c.get("note").textValue() + " / " + got);
+      if (ref.get("ok").booleanValue()) {
+        continue;
+      }
+      // The first failing step: the code always, the detail when pq-hybrid-01 names it.
+      if (!r.code().equals(ref.get("code").textValue())) {
+        failures.add(id + " code: " + got);
+      }
+      if (named.contains(ref.get("detail").textValue()) && !r.detail().equals(ref.get("detail").textValue())) {
+        failures.add(id + " detail: " + got);
+      }
     }
     assertTrue(failures.isEmpty(), String.join("\n", failures));
   }
@@ -139,10 +155,18 @@ class VectorsTest {
     List<Hybrid.Pair> good = pairs(hybrid.get("policy"));
     List<Hybrid.Pair> withBadFirst = new ArrayList<>();
     withBadFirst.add(new Hybrid.Pair(bad, good.get(0).mlDsa87Spki()));
-    withBadFirst.add(null);
     withBadFirst.addAll(good);
-    assertTrue(Hybrid.verifyHybridReceipt(hybrid.get("cases").get(0).get("evidence"), withBadFirst).ok());
-    assertFalse(Hybrid.verifyHybridReceipt(hybrid.get("cases").get(0).get("evidence"), null).ok());
+    JsonNode honest0 = hybrid.get("cases").get(0).get("evidence");
+    assertTrue(Hybrid.verifyHybridReceipt(honest0, withBadFirst).ok());
+    // Alone, that pair holds no key the evidence names: a refusal by kid, not a throw.
+    assertEquals("kid",
+        Hybrid.verifyHybridReceipt(honest0, List.of(new Hybrid.Pair(bad, good.get(0).mlDsa87Spki()))).detail());
+    // A null entry or a missing list is a refusal of the policy (pq-hybrid-01, Policy).
+    List<Hybrid.Pair> withNull = new ArrayList<>(good);
+    withNull.add(null);
+    assertEquals("hybrid-pin-invalid", Hybrid.verifyHybridReceipt(honest0, withNull).code());
+    assertEquals("pair-missing", Hybrid.verifyHybridReceipt(honest0, null).detail());
+    assertEquals("pair-missing", Hybrid.verifyHybridReceiptJson(honest0, null).detail());
   }
 
   /**
@@ -171,6 +195,28 @@ class VectorsTest {
     String two = JSON.writeValueAsString(first.get("presented")) + " {}";
     assertTrue(new ObjectMapper().readTree(two).isObject());
     assertThrows(MismatchedInputException.class, () -> Verifier.jsonMapper().readTree(two));
+  }
+
+  /** The deterministic decoder reaches the reference decoder's result on every raw input. */
+  @Test
+  void cborVectors() throws IOException {
+    JsonNode f = load("cbor-v1.json");
+    assertTrue(f.get("cases").size() > 0, "no cbor cases");
+    List<String> failures = new ArrayList<>();
+    for (JsonNode c : f.get("cases")) {
+      String got = null;
+      try {
+        Cbor.decode(java.util.HexFormat.of().parseHex(c.get("hex").textValue()));
+      } catch (Refusal r) {
+        got = r.getMessage();
+      }
+      JsonNode ref = c.get("reference");
+      boolean ok = ref.get("ok").booleanValue();
+      if ((got == null) != ok || (!ok && !got.equals(ref.get("name").textValue()))) {
+        failures.add("cbor/" + c.get("id").textValue() + ": this decoder " + got + ", reference " + ref);
+      }
+    }
+    assertTrue(failures.isEmpty(), String.join("\n", failures));
   }
 
   /** A protected header key of a type that is neither an integer nor text is not a profile label. */

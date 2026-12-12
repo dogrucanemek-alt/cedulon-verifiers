@@ -2,9 +2,11 @@ package cedulon
 
 import (
 	"bytes"
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -19,19 +21,24 @@ var knownSplits = map[string]string{
 type vectorFile struct {
 	Keys   map[string]any `json:"keys"`
 	Policy struct {
-		ReceiptPairs []HybridPair `json:"receiptPairs"`
+		ReceiptPairs any `json:"receiptPairs"`
 	} `json:"policy"`
-	Cases []struct {
+	DraftNamedDetails []string `json:"draftNamedDetails"`
+	FindingNames      []string `json:"findingNames"`
+	Cases             []struct {
 		ID        string `json:"id"`
 		Note      string `json:"note"`
 		Pin       string `json:"pin"`
 		Presented any    `json:"presented"`
 		Evidence  any    `json:"evidence"`
 		Policy    *struct {
-			ReceiptPairs []HybridPair `json:"receiptPairs"`
+			ReceiptPairs any `json:"receiptPairs"`
 		} `json:"policy"`
 		Reference struct {
-			OK bool `json:"ok"`
+			OK       bool     `json:"ok"`
+			Code     string   `json:"code"`
+			Detail   string   `json:"detail"`
+			Findings []string `json:"findings"`
 		} `json:"reference"`
 	} `json:"cases"`
 }
@@ -69,6 +76,26 @@ func TestReceiptVectors(t *testing.T) {
 	for _, c := range f.Cases {
 		r := VerifyReceipt(c.Presented, f.Keys[c.Pin].(string))
 		check(t, "receipts/"+c.ID, r.OK, c.Reference.OK, c.Note+" / "+r.Reason)
+		if !r.OK || !c.Reference.OK {
+			continue
+		}
+		// Beside a receipt that verifies, the findings among the reference-derived names.
+		names := map[string]bool{}
+		for _, n := range f.FindingNames {
+			names[n] = true
+		}
+		var got []string
+		for _, x := range ReceiptFindings(r.Claims) {
+			if names[x] {
+				got = append(got, x)
+			}
+		}
+		if strings.Join(got, ",") != strings.Join(c.Reference.Findings, ",") {
+			t.Errorf("receipts/%s findings: %v vs %v", c.ID, got, c.Reference.Findings)
+		}
+	}
+	if len(f.FindingNames) == 0 {
+		t.Error("the receipt vectors name no findings")
 	}
 }
 
@@ -87,7 +114,71 @@ func TestHybridVectors(t *testing.T) {
 		if c.Policy != nil {
 			pairs = c.Policy.ReceiptPairs
 		}
-		r := VerifyHybridReceipt(c.Evidence, pairs)
-		check(t, "hybrid/"+c.ID, r.OK, c.Reference.OK, c.Note+" / "+r.Code+" "+r.Detail)
+		r := VerifyHybridReceiptJSON(c.Evidence, pairs)
+		got := "this verifier: " + r.Code + " " + r.Detail + "; reference: " + c.Reference.Code + " " + c.Reference.Detail
+		check(t, "hybrid/"+c.ID, r.OK, c.Reference.OK, c.Note+" / "+got)
+		if c.Reference.OK {
+			continue
+		}
+		// The first failing step: the code always, the detail when pq-hybrid-01 names it.
+		if r.Code != c.Reference.Code {
+			t.Errorf("hybrid/%s code: %s", c.ID, got)
+		}
+		for _, d := range f.DraftNamedDetails {
+			if d == c.Reference.Detail && r.Detail != d {
+				t.Errorf("hybrid/%s detail: %s", c.ID, got)
+			}
+		}
+	}
+	if len(f.DraftNamedDetails) == 0 {
+		t.Error("the vectors name no draft details")
+	}
+}
+
+func TestMissingPairListIsARefusal(t *testing.T) {
+	f := load(t, "hybrid-v1.json")
+	r := VerifyHybridReceiptJSON(f.Cases[0].Evidence, nil)
+	if r.OK || r.Code != "hybrid-pin-invalid" || r.Detail != "pair-missing" {
+		t.Errorf("missing pair list: %+v", r)
+	}
+	if r := VerifyHybridReceipt(f.Cases[0].Evidence, nil); r.Code != "hybrid-pin-invalid" || r.Detail != "pair-missing" {
+		t.Errorf("nil pair list: %+v", r)
+	}
+}
+
+func TestCBORVectors(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "vectors", "cbor-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f struct {
+		Cases []struct {
+			ID        string `json:"id"`
+			Hex       string `json:"hex"`
+			Reference struct {
+				OK   bool   `json:"ok"`
+				Name string `json:"name"`
+			} `json:"reference"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(raw, &f); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Cases) == 0 {
+		t.Fatal("no cbor cases")
+	}
+	for _, c := range f.Cases {
+		data, err := hex.DecodeString(c.Hex)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, derr := Decode(data)
+		got := ""
+		if derr != nil {
+			got = reason(derr)
+		}
+		if (derr == nil) != c.Reference.OK || (!c.Reference.OK && got != c.Reference.Name) {
+			t.Errorf("cbor/%s: this decoder %q, reference ok=%v %q", c.ID, got, c.Reference.OK, c.Reference.Name)
+		}
 	}
 }

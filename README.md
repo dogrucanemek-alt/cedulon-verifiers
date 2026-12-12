@@ -26,13 +26,13 @@ The README in each verifier's folder shows how to call it.
 
 ## Shared vectors
 
-`vectors/` holds 143 cases: 56 receipts, 44 checkpoints and 43 hybrid-signed receipts. The scripts in this repository generate the cases using `@cedulon/receipts`, `@cedulon/checkpoint` and `@cedulon/cose` at 0.21.1 and record the reference implementation's verdict for each case: accept or refuse.
+`vectors/` holds 499 verification cases (155 receipts, 133 checkpoints and 211 hybrid-signed receipts) and 102 decoder cases in `cbor-v1.json`. The scripts in this repository generate the cases using `@cedulon/receipts`, `@cedulon/checkpoint` and `@cedulon/cose` at 0.21.1 and record the reference implementation's verdict for each case: accept or refuse. For a refused hybrid case they also record the reference's code and detail, for a refused decoder case the name the reference decoder gives, and for an accepted receipt the grammar findings the reference's claim checks give (`malformed-amount` and the malformed hash findings). The Python and Go verifiers report those findings and are compared on them; the Rust and Java verifiers do not report findings.
 
-Some cases write a JSON number in another form, such as `1e0` or `1700000000000.0`. A number is the value of its token, so these compare equal to `1` and `1700000000000`. A non-finite number used as a version or a claim is refused. The integers of a signed payload must lie between -(2^53-1) and 2^53-1; four receipt cases cover both ends of that range and the integer just outside each end. One receipt case holds a 4301-digit integer in a member the verifier does not read, so the file must still parse. Some hybrid cases carry their own `policy`, which replaces the file's policy for that case; they present the configured ML-DSA-87 public value in other textual forms.
+Some cases write a JSON number in another form, such as `1e0` or `1700000000000.0`. A number is the value of its token, so these compare equal to `1` and `1700000000000`. A non-finite number used as a version or a claim is refused. The integers of a signed payload must lie between -(2^53-1) and 2^53-1; four receipt cases cover both ends of that range and the integer just outside each end. One receipt case holds a 4301-digit integer in a member the verifier does not read, so the file must still parse. Some hybrid cases carry their own `policy`, which replaces the file's policy for that case: configured public values in other textual forms, and pair lists that are empty, longer than 32 entries, mix a malformed entry with a valid one, or hold entries of the wrong shape.
 
 To regenerate them, run `npm ci` and `npm run generate` in `vectors/`. Regeneration requires Node.js with ML-DSA support (tested with Node.js 24.22.3). Hybrid signature bytes change on regeneration, but the verdicts remain the same.
 
-All four verifiers must reach the reference verdict on every case, except the known splits below.
+All four verifiers must reach the reference verdict on every case, except the known splits below. On a refused hybrid case they must also give the reference's code, and its detail when draft-dogru-cedulon-pq-hybrid-01 names that detail; `draftNamedDetails` in `vectors/hybrid-v1.json` lists those names. Where pq-hybrid-01 names no detail, a verifier may use its own name.
 
 ## Known splits
 
@@ -44,6 +44,14 @@ In four checkpoint cases, the drafts above and the reference disagree. The refer
 - `optional-retention-unpresented`
 
 The tests require each recorded split to remain a disagreement. To check a newer reference release, update the dependency pins, lockfile and recorded version strings, then regenerate the vectors and rerun the four test suites.
+
+## Coverage
+
+Some limits cannot occur inside a receipt or checkpoint, because the 16384-octet limit on the payload byte string applies first: a text or byte string of 16384 octets inside the payload, and an input of 65536 octets. `cbor-v1.json` covers these limits on the decoder alone. The vectors do not record `settled-without-ref`, for which the reference packages export no check. A kid collision across the receipt and checkpoint roles is not covered, because the hybrid verifiers here take the receipt role only. A deterministic ML-DSA-87 signature has no case of its own, since a verifier cannot tell it from a hedged one.
+
+## Configured pairs
+
+A hybrid verifier checks the configured pair list as a whole before it reads the evidence, as pq-hybrid-01 states for a policy: 1 to 32 entries, each an object with exactly `ed25519Spki` and `mlDsa87Spki`, each value a public value carrying the canonical SPKI of its algorithm, and no two different DERs of one algorithm sharing a kid. A list that fails is refused as `hybrid-pin-invalid`, even when another entry would verify the evidence. No key is imported at this step. For a list given as JSON, use `cedulon_verify.hybrid.verify_hybrid` (Python), `VerifyHybridReceiptJSON` (Go), `verify_hybrid_receipt_json` (Rust) or `Hybrid.verifyHybridReceiptJson` (Java).
 
 ## Reading presented files
 

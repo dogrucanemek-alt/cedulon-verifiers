@@ -33,7 +33,7 @@ func check(receiptJSON []byte, issuerPinPEM string) (bool, string, error) {
 }
 ```
 
-`VerifyCheckpoint` checks an epoch checkpoint the same way, and `VerifyHybridReceipt` checks hybrid receipt evidence against the configured `HybridPair` values; a refused result carries a `Code` and a `Detail` naming the refusal.
+`VerifyCheckpoint` checks an epoch checkpoint the same way, and `VerifyHybridReceipt` checks hybrid receipt evidence against the configured `HybridPair` values; a refused result carries a `Code` and a `Detail` naming the refusal. The pair list is checked as a whole before the evidence is read: 1 to 32 well-formed entries, or `hybrid-pin-invalid`. `VerifyHybridReceiptJSON` takes the list as decoded JSON and also checks the shape of each entry.
 
 Decode the presented file with `UseNumber()`: without it, a number too large for a `float64` is an error, and a file the drafts admit can hold one. Check that only whitespace follows the first value. Before decoding, apply the file rules of pq-hybrid-01: one JSON text, at most 262144 bytes, UTF-8 without a byte order mark, and values nested at most 64 levels deep. Treat a file that does not decode as refused.
 

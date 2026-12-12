@@ -99,9 +99,8 @@ func item(data []byte, pos, depth int) (any, int, error) {
 			return true, pos, nil
 		case 22:
 			return nil, pos, nil
-		case 28, 29, 30, 31:
-			return nil, pos, Refusal("cbor-indefinite")
 		}
+		// A float, any other simple value, a reserved value or a break is not in the profile.
 		return nil, pos, Refusal("cbor-unsupported")
 	case 6:
 		return nil, pos, Refusal("cbor-unsupported")

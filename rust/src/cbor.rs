@@ -95,7 +95,7 @@ fn item(data: &[u8], pos: usize, depth: usize) -> Result<(Cbor, usize), Refusal>
                 20 => Ok((Cbor::Bool(false), pos)),
                 21 => Ok((Cbor::Bool(true), pos)),
                 22 => Ok((Cbor::Null, pos)),
-                28..=31 => Err("cbor-indefinite"),
+                // A float, any other simple value, a reserved value or a break is not in the profile.
                 _ => Err("cbor-unsupported"),
             };
         }

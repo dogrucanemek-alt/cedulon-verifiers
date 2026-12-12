@@ -127,9 +127,8 @@ public final class Cbor {
           return Boolean.TRUE;
         case 22:
           return Null.INSTANCE;
-        case 28, 29, 30, 31:
-          throw new Refusal("cbor-indefinite");
         default:
+          // A float, any other simple value, a reserved value or a break is not in the profile.
           throw new Refusal("cbor-unsupported");
       }
     }

@@ -4,10 +4,7 @@ import (
 	"crypto/ed25519"
 	"crypto/mldsa"
 	"crypto/sha512"
-	"crypto/x509/pkix"
-	"encoding/asn1"
 	"encoding/json"
-	"errors"
 )
 
 // HybridPair is one configured key pair of a role.
@@ -26,37 +23,88 @@ type HybridResult struct {
 const (
 	pairLabel = "cedulon-pair"
 	hexMax    = 131072
+	pairsMax  = 32
 )
 
-var oidMLDSA87 = asn1.ObjectIdentifier{2, 16, 840, 1, 101, 3, 4, 3, 19}
+type pin struct{ ed, pq []byte }
 
-func mldsaKey(text string) (*mldsa.PublicKey, []byte, error) {
-	der, err := publicValueDER(text)
-	if err != nil {
-		return nil, nil, err
+// checkPins checks the configured list as a whole before any evidence is read (pq-hybrid-01, Policy):
+// 1 to 32 entries, each value a public value carrying the canonical SPKI of its algorithm, and no
+// two different DERs of one algorithm sharing a kid. No key is imported here. Details the draft
+// does not name are this verifier's own.
+func checkPins(pairs []HybridPair) ([]pin, *HybridResult) {
+	if pairs == nil {
+		r := fail("hybrid-pin-invalid", "pair-missing")
+		return nil, &r
 	}
-	if !canonicalSPKI(der, true) {
-		return nil, nil, errors.New("SPKI is not the canonical envelope")
+	if len(pairs) < 1 || len(pairs) > pairsMax {
+		r := fail("hybrid-pin-invalid", "pin-count")
+		return nil, &r
 	}
-	var spki struct {
-		Algorithm pkix.AlgorithmIdentifier
-		PublicKey asn1.BitString
+	pins := make([]pin, 0, len(pairs))
+	kids := [2]map[string]string{{}, {}}
+	for _, p := range pairs {
+		ed, err1 := publicValueDER(p.Ed25519Spki)
+		pq, err2 := publicValueDER(p.MLDSA87Spki)
+		if err1 != nil || err2 != nil {
+			r := fail("hybrid-pin-invalid", "pin-encoding")
+			return nil, &r
+		}
+		if !canonicalSPKI(ed, false) || !canonicalSPKI(pq, true) {
+			r := fail("hybrid-pin-invalid", "pin-der")
+			return nil, &r
+		}
+		for i, der := range [][]byte{ed, pq} {
+			k := string(kidOf(der))
+			if prev, seen := kids[i][k]; seen && prev != string(der) {
+				r := fail("hybrid-pin-invalid", "kid-ambiguous")
+				return nil, &r
+			}
+			kids[i][k] = string(der)
+		}
+		pins = append(pins, pin{ed, pq})
 	}
-	rest, err := asn1.Unmarshal(der, &spki)
-	if err != nil || len(rest) != 0 || !spki.Algorithm.Algorithm.Equal(oidMLDSA87) || len(spki.Algorithm.Parameters.FullBytes) != 0 {
-		return nil, nil, errors.New("not ML-DSA-87")
+	return pins, nil
+}
+
+// VerifyHybridReceiptJSON verifies hybrid receipt evidence against a pair list given as decoded
+// JSON. Each entry must be an object with exactly the text members ed25519Spki and mlDsa87Spki.
+func VerifyHybridReceiptJSON(evidence any, pairs any) HybridResult {
+	if pairs == nil {
+		return fail("hybrid-pin-invalid", "pair-missing")
 	}
-	if again, err := asn1.Marshal(spki); err != nil || string(again) != string(der) {
-		return nil, nil, errors.New("SPKI is not canonical")
+	list, ok := pairs.([]any)
+	if !ok {
+		return fail("hybrid-pin-invalid", "pin-count")
 	}
-	pub, err := mldsa.NewPublicKey(mldsa.MLDSA87(), spki.PublicKey.Bytes)
-	if err != nil {
-		return nil, nil, err
+	typed := make([]HybridPair, 0, len(list))
+	for _, e := range list {
+		m, ok := e.(map[string]any)
+		if !ok || len(m) != 2 {
+			return fail("hybrid-pin-invalid", "pin-shape")
+		}
+		ed, ok1 := m["ed25519Spki"].(string)
+		pq, ok2 := m["mlDsa87Spki"].(string)
+		if !ok1 || !ok2 {
+			return fail("hybrid-pin-invalid", "pin-shape")
+		}
+		typed = append(typed, HybridPair{Ed25519Spki: ed, MLDSA87Spki: pq})
 	}
-	return pub, der, nil
+	return VerifyHybridReceipt(evidence, typed)
 }
 
 func fail(code, detail string) HybridResult { return HybridResult{Code: code, Detail: detail} }
+
+// headerTypesOK reports whether alg is an integer, the content type text, kid a byte string, and crit valid.
+func headerTypesOK(h Map) bool {
+	alg, _ := h.Get(int64(1))
+	cty, _ := h.Get(int64(3))
+	kid, _ := h.Get(int64(4))
+	_, isInt := alg.(int64)
+	_, isText := cty.(string)
+	_, isBytes := kid.([]byte)
+	return isInt && isText && isBytes && critOK(h)
+}
 
 // labelsWithin reports whether every protected label is one of allowed. A label
 // that is neither an integer nor text is not a profile label; it is checked by
@@ -77,6 +125,10 @@ func labelsWithin(h Map, allowed map[any]bool) bool {
 
 // VerifyHybridReceipt verifies hybrid receipt evidence (a JSON object) against the configured receipt pairs.
 func VerifyHybridReceipt(evidence any, pairs []HybridPair) HybridResult {
+	pins, bad := checkPins(pairs)
+	if bad != nil {
+		return *bad
+	}
 	ev, ok := evidence.(map[string]any)
 	if !ok {
 		return fail("pq-suite-mismatch", "wrapper-members")
@@ -135,6 +187,10 @@ func VerifyHybridReceipt(evidence any, pairs []HybridPair) HybridResult {
 	if err != nil {
 		return fail("pq-suite-mismatch", reason(err))
 	}
+	// Header field types and crit are checked in the decode (pq-hybrid-01, Evidence checks 3 and 4).
+	if !headerTypesOK(c.Header) {
+		return fail("pq-suite-mismatch", "cose-protected-header")
+	}
 	// 4. PQ hex and decode.
 	pqBytes, err := HexBytes(pqHex)
 	if err != nil {
@@ -144,17 +200,20 @@ func VerifyHybridReceipt(evidence any, pairs []HybridPair) HybridResult {
 	if err != nil {
 		return fail("pq-signature-bad", reason(err))
 	}
+	if !headerTypesOK(q.Header) {
+		return fail("pq-signature-bad", "cose-protected-header")
+	}
 	// 5. Profile.
 	classicAllowed := map[any]bool{int64(1): true, int64(2): true, int64(3): true, int64(4): true}
 	pqAllowed := map[any]bool{int64(1): true, int64(2): true, int64(3): true, int64(4): true, pairLabel: true}
 	if !labelsWithin(c.Header, classicAllowed) || !labelsWithin(q.Header, pqAllowed) {
 		return fail("pq-suite-mismatch", "labels")
 	}
-	if !critOK(c.Header) || !critOK(q.Header) {
-		return fail("pq-suite-mismatch", "crit")
-	}
 	if a, _ := c.Header.Get(int64(1)); a != int64(-19) {
 		return fail("pq-suite-mismatch", "alg")
+	}
+	if a, _ := q.Header.Get(int64(1)); a == int64(-48) || a == int64(-49) {
+		return fail("pq-suite-mismatch", "pq-alg")
 	}
 	if a, _ := q.Header.Get(int64(1)); a != int64(-50) {
 		return fail("pq-suite-mismatch", "alg")
@@ -204,20 +263,14 @@ func VerifyHybridReceipt(evidence any, pairs []HybridPair) HybridResult {
 		return fail("pq-suite-mismatch", "claims")
 	}
 	// 7. A configured pair holding both kids.
-	var edPub ed25519.PublicKey
-	var pqPub *mldsa.PublicKey
-	for _, p := range pairs {
-		e, eDer, err1 := ed25519Key(p.Ed25519Spki)
-		m, mDer, err2 := mldsaKey(p.MLDSA87Spki)
-		if err1 != nil || err2 != nil {
-			continue
-		}
-		if string(kidOf(eDer)) == string(ck) && string(kidOf(mDer)) == string(qk) {
-			edPub, pqPub = e, m
+	var chosen *pin
+	for i := range pins {
+		if string(kidOf(pins[i].ed)) == string(ck) && string(kidOf(pins[i].pq)) == string(qk) {
+			chosen = &pins[i]
 			break
 		}
 	}
-	if pqPub == nil {
+	if chosen == nil {
 		return fail("issuer-key-mismatch", "kid")
 	}
 	// 8. Lengths, PQ first.
@@ -228,8 +281,14 @@ func VerifyHybridReceipt(evidence any, pairs []HybridPair) HybridResult {
 		return fail("classic-signature-bad", "classic-signature-length")
 	}
 	// 9. Ed25519, then ML-DSA-87 with an empty context.
-	if !ed25519.Verify(edPub, sigStructure(c.Protected, c.Payload), c.Signature) {
+	// A key the platform cannot import or use is a failed verification of that half. The canonical
+	// envelopes put the key after a fixed 12-octet (Ed25519) or 22-octet (ML-DSA-87) prefix.
+	if !ed25519.Verify(ed25519.PublicKey(chosen.ed[12:]), sigStructure(c.Protected, c.Payload), c.Signature) {
 		return fail("classic-signature-bad", "classic-verify")
+	}
+	pqPub, err := mldsa.NewPublicKey(mldsa.MLDSA87(), chosen.pq[22:])
+	if err != nil {
+		return fail("pq-signature-bad", "pq-verify")
 	}
 	if err := mldsa.Verify(pqPub, sigStructure(q.Protected, q.Payload), q.Signature, nil); err != nil {
 		return fail("pq-signature-bad", "pq-verify")
