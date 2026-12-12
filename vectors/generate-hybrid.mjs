@@ -4,10 +4,10 @@
 // from fixed seeds; ML-DSA signing is hedged, so regenerating changes the PQ
 // signature bytes but not the verdicts.
 import { createHash, createPrivateKey, createPublicKey, sign } from "node:crypto";
-import { writeFileSync } from "node:fs";
+
 import { createHybridPolicy, decodeCbor, pemPqSigner, pemSigner } from "@cedulon/cose";
 import { signHybridReceipt, verifyHybridReceipt } from "@cedulon/receipts";
-import { ISSUER, OTHER, cborMap, enc, hex } from "./lib.mjs";
+import { ISSUER, OTHER, cborMap, enc, hex, raw, resolveRaw, writeVectors } from "./lib.mjs";
 
 const ED_PKCS8 = "302e020100300506032b657004220420";
 const MLDSA87_SEED_PKCS8 = "3034020100300b0609608648016503040313042280" + "20";
@@ -58,16 +58,22 @@ function pqHalf({ key = PQ, alg = -50, pair = [1, [-19, -50], createHash("sha384
 }
 
 const cases = [];
-function add(id, note, evidence) {
+/** One case. `receiptPairs`, when given, replaces the file's policy for this case only. */
+function add(id, note, evidence, receiptPairs) {
   let ok;
   let threw = false;
   try {
-    ok = verifyHybridReceipt(evidence, policy).ok === true;
+    let p = policy;
+    if (receiptPairs) {
+      const c = createHybridPolicy({ ...POLICY_CONFIG, receiptPairs });
+      p = c.ok ? c.policy : null;
+    }
+    ok = p !== null && verifyHybridReceipt(resolveRaw(evidence), p).ok === true;
   } catch {
     ok = false;
     threw = true;
   }
-  cases.push({ id, note, evidence, reference: { ok, ...(threw ? { threw: true } : {}) } });
+  cases.push({ id, note, evidence, ...(receiptPairs ? { policy: { receiptPairs } } : {}), reference: { ok, ...(threw ? { threw: true } : {}) } });
 }
 const wrap = (over = {}) => ({ hybrid: 1, receipt: { ...honest.receipt }, pqCoseHex: honest.pqCoseHex, ...over });
 
@@ -100,14 +106,38 @@ add("pq-hex-upper", "pqCoseHex in uppercase", wrap({ pqCoseHex: honest.pqCoseHex
 add("encoding-json", "receipt encoding json", wrap({ receipt: { ...honest.receipt, encoding: "json" } }));
 add("carried-key-other", "the carried classic PEM is another key", wrap({ receipt: { ...honest.receipt, publicKeyPem: OTHER.publicKeyPem } }));
 
-writeFileSync(
+// A number is the IEEE-754 binary64 value of its token (pq-hybrid-01).
+add("wrapper-version-1-00", "hybrid written 1.00", wrap({ hybrid: raw("1.00") }));
+add("wrapper-version-1e0", "hybrid written 1e0", wrap({ hybrid: raw("1e0") }));
+add("wrapper-version-10e-1", "hybrid written 10e-1", wrap({ hybrid: raw("10e-1") }));
+add("wrapper-version-overflow", "hybrid written 1e400, which is not finite", wrap({ hybrid: raw("1e400") }));
+add("claims-timestamp-exponent", "presented timestampMs written 1.7e12", wrap({ receipt: { ...honest.receipt, claims: { ...BASE, timestampMs: raw("1.7e12") } } }));
+
+// The configured ML-DSA public value in other textual forms (pq-hybrid-01: a PUBLIC KEY PEM
+// or canonical padded base64; lines of 64 but the last; one longer line; no empty line).
+const PQ_BODY = PQ.publicKeyPem.split("\n").filter((l) => l && !l.startsWith("-----")).join("");
+const pemOf = (lines, label = "PUBLIC KEY") => `-----BEGIN ${label}-----\n${lines.join("\n")}\n-----END ${label}-----\n`;
+const chunk = (s, n) => s.match(new RegExp(`.{1,${n}}`, "g"));
+const withPq = (mlDsa87Spki) => [{ ed25519Spki: ISSUER.publicKeyPem, mlDsa87Spki }];
+add("pin-pq-single-line", "the ML-DSA PEM body on one line", wrap(), withPq(pemOf([PQ_BODY])));
+add("pin-pq-lines-76", "the ML-DSA PEM body in lines of 76", wrap(), withPq(pemOf(chunk(PQ_BODY, 76))));
+add("pin-pq-empty-line", "an empty line inside the ML-DSA PEM body", wrap(), withPq(pemOf(["", ...chunk(PQ_BODY, 64)])));
+add("pin-pq-label-other", "the ML-DSA PEM labelled ML-DSA PUBLIC KEY", wrap(), withPq(pemOf(chunk(PQ_BODY, 64), "ML-DSA PUBLIC KEY")));
+add("pin-pq-base64", "the ML-DSA public value as bare padded base64", wrap(), withPq(PQ_BODY));
+add("pin-pq-crlf", "the ML-DSA PEM with CRLF line ends", wrap(), withPq(pemOf(chunk(PQ_BODY, 64)).replace(/\n/g, "\r\n")));
+add("pin-pq-trailing-cr", "the ML-DSA PEM with a lone CR after the END line", wrap(), withPq(pemOf(chunk(PQ_BODY, 64)).trimEnd() + "\r"));
+add("pin-pq-no-final-newline", "the ML-DSA PEM without a newline after the END line", wrap(), withPq(pemOf(chunk(PQ_BODY, 64)).trimEnd()));
+add("pin-pq-base64-unpadded", "the ML-DSA public value as base64 without its padding", wrap(), withPq(PQ_BODY.replace(/=+$/, "")));
+add("pin-pq-short-last-line-64", "the ML-DSA PEM with a 63-character line before the last", wrap(), withPq(pemOf([...chunk(PQ_BODY.slice(0, 63), 63), ...chunk(PQ_BODY.slice(63), 64)])));
+
+writeVectors(
   new URL("./hybrid-v1.json", import.meta.url),
-  JSON.stringify({
+  {
     format: "cedulon-verifier-vectors/hybrid-receipts/1",
     reference: "@cedulon/receipts@0.21.1 verifyHybridReceipt",
     policy: { receiptPairs: [{ ed25519Spki: ISSUER.publicKeyPem, mlDsa87Spki: PQ.publicKeyPem }] },
     keys: { pqOther: PQ_OTHER.publicKeyPem, mlDsaSeeds: "0x01 repeated (pair), 0x02 repeated (other)" },
     cases,
-  }, null, 2) + "\n",
+  },
 );
 console.log(`${cases.length} cases, ${cases.filter((c) => c.reference.ok).length} verify under the reference`);

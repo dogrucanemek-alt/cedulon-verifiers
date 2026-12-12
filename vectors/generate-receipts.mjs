@@ -3,9 +3,8 @@
 // (@cedulon/receipts@0.21.1, verifyReceiptUnderPin). Keys are the RFC 8032
 // Section 7.1 TEST 1 and TEST 2 seeds, so every signature is reproducible.
 import { createHash } from "node:crypto";
-import { writeFileSync } from "node:fs";
 import { verifyReceiptUnderPin } from "@cedulon/receipts";
-import { ISSUER, KEYS, OTHER, byEncodedKey, cborMap, enc, hex, header as coseHeader, rawMap, recorder, signSign1 } from "./lib.mjs";
+import { ISSUER, KEYS, OTHER, byEncodedKey, cborMap, enc, hex, header as coseHeader, raw, rawMap, recorder, signSign1, writeVectors } from "./lib.mjs";
 
 const CTY_RECEIPT = "application/cedulon-receipt+cbor";
 const LABELS = [
@@ -112,11 +111,18 @@ add("presented-hex-odd", "coseHex of odd length", presented(honestBytes, BASE, {
 add("presented-carried-key-other", "the carried PEM is another key; the pin decides", presented(honestBytes, BASE, { publicKeyPem: OTHER.publicKeyPem }));
 add("signature-bit-flip", "the last signature bit flipped", (() => { const b = Buffer.from(honestBytes); b[b.length - 1] ^= 1; return presented(b, BASE); })());
 
+// A presented number is the value of its JSON token (RFC 8785), not the token's text.
+add("presented-timestamp-decimal", "timestampMs written 1700000000000.0", presented(honestBytes, { ...BASE, timestampMs: raw("1700000000000.0") }));
+add("presented-timestamp-exponent", "timestampMs written 1.7e12", presented(honestBytes, { ...BASE, timestampMs: raw("1.7e12") }));
+add("presented-timestamp-overflow", "timestampMs written 1e400, which is not finite", presented(honestBytes, { ...BASE, timestampMs: raw("1e400") }));
+add("presented-timestamp-off-by-one", "timestampMs written 1700000000001", presented(honestBytes, { ...BASE, timestampMs: raw("1700000000001") }));
+add("presented-timestamp-huge-integer", "timestampMs written as a 310-digit integer, which is not finite in binary64", presented(honestBytes, { ...BASE, timestampMs: raw("9".repeat(310)) }));
+
 const out = {
   format: "cedulon-verifier-vectors/receipts/1",
   reference: "@cedulon/receipts@0.21.1 verifyReceiptUnderPin",
   keys: KEYS,
   cases,
 };
-writeFileSync(new URL("./receipts-v1.json", import.meta.url), JSON.stringify(out, null, 2) + "\n");
+writeVectors(new URL("./receipts-v1.json", import.meta.url), out);
 console.log(`${cases.length} cases, ${cases.filter((c) => c.reference.ok).length} verify under the reference`);

@@ -27,6 +27,9 @@ type vectorFile struct {
 		Pin       string `json:"pin"`
 		Presented any    `json:"presented"`
 		Evidence  any    `json:"evidence"`
+		Policy    *struct {
+			ReceiptPairs []HybridPair `json:"receiptPairs"`
+		} `json:"policy"`
 		Reference struct {
 			OK bool `json:"ok"`
 		} `json:"reference"`
@@ -80,7 +83,11 @@ func TestCheckpointVectors(t *testing.T) {
 func TestHybridVectors(t *testing.T) {
 	f := load(t, "hybrid-v1.json")
 	for _, c := range f.Cases {
-		r := VerifyHybridReceipt(c.Evidence, f.Policy.ReceiptPairs)
+		pairs := f.Policy.ReceiptPairs
+		if c.Policy != nil {
+			pairs = c.Policy.ReceiptPairs
+		}
+		r := VerifyHybridReceipt(c.Evidence, pairs)
 		check(t, "hybrid/"+c.ID, r.OK, c.Reference.OK, c.Note+" / "+r.Code+" "+r.Detail)
 	}
 }

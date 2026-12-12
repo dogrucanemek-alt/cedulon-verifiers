@@ -22,6 +22,7 @@ from dataclasses import dataclass
 
 from .cbor import CborMap, Refusal, decode
 from .cose import CTY_CHECKPOINT, hex_bytes, object_hash, parse_sign1, verify_sign1
+from .public_value import same_number
 
 LABELS = {
     "epoch": -70101,
@@ -74,6 +75,8 @@ def decode_checkpoint_claims(payload: bytes) -> dict:
 
 
 def _same_json(presented: object, decoded: object) -> bool:
+    if type(decoded) is int:
+        return same_number(presented, decoded)
     if type(presented) is not type(decoded):
         return False
     if isinstance(decoded, dict):

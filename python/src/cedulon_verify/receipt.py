@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 
 from .cbor import CborMap, Refusal, decode
 from .cose import CTY_RECEIPT, hex_bytes, object_hash, parse_sign1, verify_sign1
+from .public_value import same_number
 
 LABELS = {
     "payer": -70001,
@@ -98,7 +99,10 @@ def claim_findings(claims: dict) -> list[str]:
 
 
 def _same_json(presented: object, decoded: object) -> bool:
-    """JSON equality with the types the presented form fixes (no bool/int mixing)."""
+    """JSON equality with the types the presented form fixes (no bool/int mixing).
+    A number compares by its binary64 value."""
+    if type(decoded) is int:
+        return same_number(presented, decoded)
     if type(presented) is not type(decoded):
         return False
     if isinstance(decoded, dict):

@@ -1,0 +1,21 @@
+[package]
+name = "cedulon-verify"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Independent verifiers for Cedulon spend receipts, epoch checkpoints and hybrid-signed spend receipts."
+license = "Apache-2.0"
+repository = "https://github.com/dogrucanemek-alt/cedulon-verifiers"
+keywords = ["cose", "ml-dsa", "ed25519", "receipts", "verifier"]
+categories = ["cryptography"]
+readme = "README.md"
+include = ["src/**/*.rs", "Cargo.toml", "LICENSE", "README.md"]
+
+[dependencies]
+base64ct = { version = "1.8.3", features = ["alloc"] }
+ed25519-dalek = "3.0.0"
+hex = "0.4.3"
+ml-dsa = { version = "0.1.3", default-features = false, features = ["alloc", "pkcs8"] }
+serde_json = { version = "1.0.157", features = ["arbitrary_precision"] }
+sha2 = "0.11.3"
+spki = { version = "0.8.1", features = ["alloc"] }

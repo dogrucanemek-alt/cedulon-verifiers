@@ -23,7 +23,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA87PublicKey
 
 from .cbor import CborMap, Refusal, decode, encode
-from .cose import CTY_CHECKPOINT, CTY_RECEIPT, hex_bytes
+from .cose import CTY_CHECKPOINT, CTY_RECEIPT, hex_bytes, load_public
+from .receipt import _same_json as same_json
 from .receipt import decode_claims
 
 ROLE_CTY = {"receipt": CTY_RECEIPT, "checkpoint": CTY_CHECKPOINT}
@@ -93,9 +94,8 @@ def _kid(der: bytes) -> bytes:
     return hashlib.sha256(der).digest()[:8]
 
 
-def _spki(pem: str) -> bytes:
-    key = serialization.load_pem_public_key(pem.encode("ascii"))
-    return key.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+def _spki(pem: str, kind: type) -> bytes:
+    return load_public(pem, kind)[1]
 
 
 def verify_hybrid(evidence: object, pairs: list[dict], role: str = "receipt") -> HybridResult:
@@ -177,7 +177,7 @@ def verify_hybrid(evidence: object, pairs: list[dict], role: str = "receipt") ->
         for name in ("manifestHash", "prevReceiptHash"):
             if decoded[name] is not None and not HASH.fullmatch(decoded[name]):
                 return _fail("pq-suite-mismatch", "claims")
-        if claims != decoded or any(type(claims[k]) is not type(decoded[k]) for k in decoded):
+        if not same_json(claims, decoded):
             return _fail("pq-suite-mismatch", "claims")
     else:
         return _fail("pq-suite-mismatch", "role-not-supported")
@@ -185,8 +185,8 @@ def verify_hybrid(evidence: object, pairs: list[dict], role: str = "receipt") ->
     chosen = None
     for entry in pairs:
         try:
-            ed_der, pq_der = _spki(entry["ed25519Spki"]), _spki(entry["mlDsa87Spki"])
-        except (ValueError, KeyError):
+            ed_der, pq_der = _spki(entry["ed25519Spki"], Ed25519PublicKey), _spki(entry["mlDsa87Spki"], MLDSA87PublicKey)
+        except (ValueError, KeyError, TypeError):
             continue
         if _kid(ed_der) == c_header.get(4) and _kid(pq_der) == p_header.get(4):
             chosen = entry
@@ -199,10 +199,8 @@ def verify_hybrid(evidence: object, pairs: list[dict], role: str = "receipt") ->
     if len(c_signature) != 64:
         return _fail("classic-signature-bad", "classic-signature-length")
     # 9. Ed25519, then ML-DSA-87 with an empty context.
-    ed_key = serialization.load_pem_public_key(chosen["ed25519Spki"].encode("ascii"))
-    pq_key = serialization.load_pem_public_key(chosen["mlDsa87Spki"].encode("ascii"))
-    if not isinstance(ed_key, Ed25519PublicKey) or not isinstance(pq_key, MLDSA87PublicKey):
-        return _fail("issuer-key-mismatch", "kid")
+    ed_key = load_public(chosen["ed25519Spki"], Ed25519PublicKey)[0]
+    pq_key = load_public(chosen["mlDsa87Spki"], MLDSA87PublicKey)[0]
     try:
         ed_key.verify(c_signature, encode(["Signature1", c_protected, b"", c_payload]))
     except InvalidSignature:

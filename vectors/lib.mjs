@@ -1,6 +1,7 @@
 // Shared by the vector generators: the fixed keys, and COSE_Sign1 built byte by byte
 // so a case can carry any header or payload, signed under a chosen key.
 import { createHash, createPrivateKey, createPublicKey, sign } from "node:crypto";
+import { writeFileSync } from "node:fs";
 import { cborMap, encodeCbor } from "@cedulon/cose";
 
 const PKCS8_ED25519 = "302e020100300506032b657004220420";
@@ -44,6 +45,31 @@ export function rawMap(pairs) {
 
 export const byEncodedKey = (a, b) => Buffer.compare(enc(a[0]), enc(b[0]));
 
+/**
+ * A JSON number written in the vector file exactly as `token` (for example `1e0` or
+ * `1700000000000.0`). The reference is given the value a JSON parser reads from that token.
+ */
+const JSON_NUMBER = /^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?$/;
+export const raw = (token) => {
+  if (!JSON_NUMBER.test(token)) throw new Error(`not a JSON number token: ${token}`);
+  return JSON.rawJSON(token);
+};
+
+/** The value a verifier reads: every raw token parsed as JSON. */
+export function resolveRaw(v) {
+  if (JSON.isRawJSON(v)) return JSON.parse(v.rawJSON);
+  if (Array.isArray(v)) return v.map(resolveRaw);
+  if (v && typeof v === "object" && !(v instanceof Uint8Array)) {
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolveRaw(x)]));
+  }
+  return v;
+}
+
+/** Writes a vector file; JSON.stringify writes every raw token as its own text. */
+export function writeVectors(url, value) {
+  writeFileSync(url, JSON.stringify(value, null, 2) + "\n");
+}
+
 /** Record one case with the reference verdict; a throw is recorded as not verified. */
 export function recorder(verify) {
   const cases = [];
@@ -51,7 +77,7 @@ export function recorder(verify) {
     let ok;
     let threw = false;
     try {
-      ok = verify(presented, KEYS[pin]) === true;
+      ok = verify(resolveRaw(presented), KEYS[pin]) === true;
     } catch {
       ok = false;
       threw = true;

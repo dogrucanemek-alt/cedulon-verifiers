@@ -11,6 +11,7 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
+from . import public_value
 from .cbor import CborMap, Refusal, decode, encode
 
 ALG_ED25519 = -19
@@ -81,11 +82,21 @@ def _check_protected(header: CborMap) -> None:
             seen.add(label)
 
 
+def load_public(text: str, kind: type) -> tuple[object, bytes]:
+    """The key a public value carries and its SPKI DER, which must be the key's own canonical DER."""
+    der = public_value.spki_der(text)
+    if not public_value.canonical_spki(der, "ed25519" if kind is Ed25519PublicKey else "ml-dsa-87"):
+        raise ValueError("SPKI is not the canonical envelope")
+    key = serialization.load_der_public_key(der)
+    if not isinstance(key, kind):
+        raise ValueError("not the expected key type")
+    if key.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo) != der:
+        raise ValueError("SPKI is not canonical")
+    return key, der
+
+
 def spki_der(pem: str) -> bytes:
-    key = serialization.load_pem_public_key(pem.encode("ascii"))
-    if not isinstance(key, Ed25519PublicKey):
-        raise ValueError("not an Ed25519 key")
-    return key.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+    return load_public(pem, Ed25519PublicKey)[1]
 
 
 def kid_of(pem: str) -> bytes:
@@ -97,10 +108,10 @@ def verify_sign1(msg: Sign1, pin_pem: str, content_type: str) -> bool:
     if msg.header.get(HDR_CONTENT_TYPE) != content_type:
         return False
     try:
-        if msg.header.get(HDR_KID) != kid_of(pin_pem):
-            return False
-        key = serialization.load_pem_public_key(pin_pem.encode("ascii"))
+        key, der = load_public(pin_pem, Ed25519PublicKey)
     except ValueError:
+        return False
+    if msg.header.get(HDR_KID) != hashlib.sha256(der).digest()[:8]:
         return False
     if not isinstance(key, Ed25519PublicKey):
         return False

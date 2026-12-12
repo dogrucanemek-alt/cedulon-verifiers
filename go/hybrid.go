@@ -30,18 +30,24 @@ const (
 
 var oidMLDSA87 = asn1.ObjectIdentifier{2, 16, 840, 1, 101, 3, 4, 3, 19}
 
-func mldsaKey(pemText string) (*mldsa.PublicKey, []byte, error) {
-	der, err := spkiDER(pemText)
+func mldsaKey(text string) (*mldsa.PublicKey, []byte, error) {
+	der, err := publicValueDER(text)
 	if err != nil {
 		return nil, nil, err
+	}
+	if !canonicalSPKI(der, true) {
+		return nil, nil, errors.New("SPKI is not the canonical envelope")
 	}
 	var spki struct {
 		Algorithm pkix.AlgorithmIdentifier
 		PublicKey asn1.BitString
 	}
 	rest, err := asn1.Unmarshal(der, &spki)
-	if err != nil || len(rest) != 0 || !spki.Algorithm.Algorithm.Equal(oidMLDSA87) {
+	if err != nil || len(rest) != 0 || !spki.Algorithm.Algorithm.Equal(oidMLDSA87) || len(spki.Algorithm.Parameters.FullBytes) != 0 {
 		return nil, nil, errors.New("not ML-DSA-87")
+	}
+	if again, err := asn1.Marshal(spki); err != nil || string(again) != string(der) {
+		return nil, nil, errors.New("SPKI is not canonical")
 	}
 	pub, err := mldsa.NewPublicKey(mldsa.MLDSA87(), spki.PublicKey.Bytes)
 	if err != nil {
@@ -85,7 +91,7 @@ func VerifyHybridReceipt(evidence any, pairs []HybridPair) HybridResult {
 		}
 		return fail("pq-suite-mismatch", "wrapper-members")
 	}
-	if n, ok := version.(json.Number); !ok || n.String() != "1" && n.String() != "1.0" {
+	if n, ok := version.(json.Number); !ok || !sameNumber(n, 1) {
 		return fail("pq-suite-mismatch", "wrapper-version")
 	}
 	_, hasRole := ev["receipt"]

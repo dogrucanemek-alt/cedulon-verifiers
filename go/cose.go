@@ -1,11 +1,11 @@
 package cedulon
 
 import (
+	"bytes"
 	"crypto/ed25519"
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/hex"
-	"encoding/pem"
 	"errors"
 )
 
@@ -124,18 +124,13 @@ func ParseClassic(octets []byte) (*Sign1, error) {
 	return msg, nil
 }
 
-func spkiDER(pemText string) ([]byte, error) {
-	block, _ := pem.Decode([]byte(pemText))
-	if block == nil {
-		return nil, errors.New("not PEM")
-	}
-	return block.Bytes, nil
-}
-
-func ed25519Key(pemText string) (ed25519.PublicKey, []byte, error) {
-	der, err := spkiDER(pemText)
+func ed25519Key(text string) (ed25519.PublicKey, []byte, error) {
+	der, err := publicValueDER(text)
 	if err != nil {
 		return nil, nil, err
+	}
+	if !canonicalSPKI(der, false) {
+		return nil, nil, errors.New("SPKI is not the canonical envelope")
 	}
 	k, err := x509.ParsePKIXPublicKey(der)
 	if err != nil {
@@ -144,6 +139,9 @@ func ed25519Key(pemText string) (ed25519.PublicKey, []byte, error) {
 	pub, ok := k.(ed25519.PublicKey)
 	if !ok {
 		return nil, nil, errors.New("not Ed25519")
+	}
+	if again, err := x509.MarshalPKIXPublicKey(pub); err != nil || !bytes.Equal(again, der) {
+		return nil, nil, errors.New("SPKI is not canonical")
 	}
 	return pub, der, nil
 }

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"regexp"
-	"strconv"
 )
 
 var (
@@ -160,7 +159,7 @@ func SameJSON(presented, decoded any) bool {
 		return ok && p == d
 	case int64:
 		p, ok := presented.(json.Number)
-		return ok && p.String() == strconv.FormatInt(d, 10)
+		return ok && sameNumber(p, d)
 	case map[string]any:
 		p, ok := presented.(map[string]any)
 		if !ok || len(p) != len(d) {

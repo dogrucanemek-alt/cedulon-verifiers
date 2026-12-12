@@ -49,5 +49,6 @@ HYBRID = json.loads((VECTOR_DIR / "hybrid-v1.json").read_text(encoding="utf-8"))
 
 @pytest.mark.parametrize("case", HYBRID["cases"], ids=[c["id"] for c in HYBRID["cases"]])
 def test_hybrid_same_verdict_as_the_reference(case):
-    result = verify_hybrid(case["evidence"], HYBRID["policy"]["receiptPairs"], "receipt")
+    policy = case.get("policy", HYBRID["policy"])
+    result = verify_hybrid(case["evidence"], policy["receiptPairs"], "receipt")
     assert result.ok == case["reference"]["ok"], f"hybrid/{case['id']}: {case['note']} (this verifier: {result.code} {result.detail})"

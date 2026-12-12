@@ -1280,6 +1280,146 @@
       "reference": {
         "ok": false
       }
+    },
+    {
+      "id": "presented-timestamp-decimal",
+      "note": "timestampMs written 1700000000000.0",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "payer": "payer-1",
+          "payee": "payee-1",
+          "amount": "1",
+          "currency": "USD",
+          "policyHash": "fca4142da8ad241d24928227893894f4b5365efb746a4529fe9df0119d10da2c",
+          "manifestHash": null,
+          "noManifest": true,
+          "x402PaymentRef": "ref-1",
+          "timestampMs": 1700000000000.0,
+          "nonce": "n100000000000000",
+          "prevReceiptHash": null,
+          "outcome": "settled"
+        },
+        "signature": "",
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845830a301320378206170706c69636174696f6e2f636564756c6f6e2d726563656970742b63626f72044806e3fd8fda29bb60a058c0ac3a000111706770617965722d313a000111716770617965652d313a0001117261313a00011173635553443a000111747840666361343134326461386164323431643234393238323237383933383934663462353336356566623734366134353239666539646630313139643130646132633a00011175f63a00011176f53a00011177657265662d313a000111781b0000018bcfe568003a00011179706e3130303030303030303030303030303a0001117af63a0001117b67736574746c65645840e19dad30dbc663657926edb8da683707d424cbb86ed15b96d0018c728e486cd4cd06d495a7509b45a60ac87d9be88ce41de482f988b74d46426751d9bd1a020d"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "presented-timestamp-exponent",
+      "note": "timestampMs written 1.7e12",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "payer": "payer-1",
+          "payee": "payee-1",
+          "amount": "1",
+          "currency": "USD",
+          "policyHash": "fca4142da8ad241d24928227893894f4b5365efb746a4529fe9df0119d10da2c",
+          "manifestHash": null,
+          "noManifest": true,
+          "x402PaymentRef": "ref-1",
+          "timestampMs": 1.7e12,
+          "nonce": "n100000000000000",
+          "prevReceiptHash": null,
+          "outcome": "settled"
+        },
+        "signature": "",
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845830a301320378206170706c69636174696f6e2f636564756c6f6e2d726563656970742b63626f72044806e3fd8fda29bb60a058c0ac3a000111706770617965722d313a000111716770617965652d313a0001117261313a00011173635553443a000111747840666361343134326461386164323431643234393238323237383933383934663462353336356566623734366134353239666539646630313139643130646132633a00011175f63a00011176f53a00011177657265662d313a000111781b0000018bcfe568003a00011179706e3130303030303030303030303030303a0001117af63a0001117b67736574746c65645840e19dad30dbc663657926edb8da683707d424cbb86ed15b96d0018c728e486cd4cd06d495a7509b45a60ac87d9be88ce41de482f988b74d46426751d9bd1a020d"
+      },
+      "reference": {
+        "ok": true
+      }
+    },
+    {
+      "id": "presented-timestamp-overflow",
+      "note": "timestampMs written 1e400, which is not finite",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "payer": "payer-1",
+          "payee": "payee-1",
+          "amount": "1",
+          "currency": "USD",
+          "policyHash": "fca4142da8ad241d24928227893894f4b5365efb746a4529fe9df0119d10da2c",
+          "manifestHash": null,
+          "noManifest": true,
+          "x402PaymentRef": "ref-1",
+          "timestampMs": 1e400,
+          "nonce": "n100000000000000",
+          "prevReceiptHash": null,
+          "outcome": "settled"
+        },
+        "signature": "",
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845830a301320378206170706c69636174696f6e2f636564756c6f6e2d726563656970742b63626f72044806e3fd8fda29bb60a058c0ac3a000111706770617965722d313a000111716770617965652d313a0001117261313a00011173635553443a000111747840666361343134326461386164323431643234393238323237383933383934663462353336356566623734366134353239666539646630313139643130646132633a00011175f63a00011176f53a00011177657265662d313a000111781b0000018bcfe568003a00011179706e3130303030303030303030303030303a0001117af63a0001117b67736574746c65645840e19dad30dbc663657926edb8da683707d424cbb86ed15b96d0018c728e486cd4cd06d495a7509b45a60ac87d9be88ce41de482f988b74d46426751d9bd1a020d"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "presented-timestamp-off-by-one",
+      "note": "timestampMs written 1700000000001",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "payer": "payer-1",
+          "payee": "payee-1",
+          "amount": "1",
+          "currency": "USD",
+          "policyHash": "fca4142da8ad241d24928227893894f4b5365efb746a4529fe9df0119d10da2c",
+          "manifestHash": null,
+          "noManifest": true,
+          "x402PaymentRef": "ref-1",
+          "timestampMs": 1700000000001,
+          "nonce": "n100000000000000",
+          "prevReceiptHash": null,
+          "outcome": "settled"
+        },
+        "signature": "",
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845830a301320378206170706c69636174696f6e2f636564756c6f6e2d726563656970742b63626f72044806e3fd8fda29bb60a058c0ac3a000111706770617965722d313a000111716770617965652d313a0001117261313a00011173635553443a000111747840666361343134326461386164323431643234393238323237383933383934663462353336356566623734366134353239666539646630313139643130646132633a00011175f63a00011176f53a00011177657265662d313a000111781b0000018bcfe568003a00011179706e3130303030303030303030303030303a0001117af63a0001117b67736574746c65645840e19dad30dbc663657926edb8da683707d424cbb86ed15b96d0018c728e486cd4cd06d495a7509b45a60ac87d9be88ce41de482f988b74d46426751d9bd1a020d"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "presented-timestamp-huge-integer",
+      "note": "timestampMs written as a 310-digit integer, which is not finite in binary64",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "payer": "payer-1",
+          "payee": "payee-1",
+          "amount": "1",
+          "currency": "USD",
+          "policyHash": "fca4142da8ad241d24928227893894f4b5365efb746a4529fe9df0119d10da2c",
+          "manifestHash": null,
+          "noManifest": true,
+          "x402PaymentRef": "ref-1",
+          "timestampMs": 9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999,
+          "nonce": "n100000000000000",
+          "prevReceiptHash": null,
+          "outcome": "settled"
+        },
+        "signature": "",
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845830a301320378206170706c69636174696f6e2f636564756c6f6e2d726563656970742b63626f72044806e3fd8fda29bb60a058c0ac3a000111706770617965722d313a000111716770617965652d313a0001117261313a00011173635553443a000111747840666361343134326461386164323431643234393238323237383933383934663462353336356566623734366134353239666539646630313139643130646132633a00011175f63a00011176f53a00011177657265662d313a000111781b0000018bcfe568003a00011179706e3130303030303030303030303030303a0001117af63a0001117b67736574746c65645840e19dad30dbc663657926edb8da683707d424cbb86ed15b96d0018c728e486cd4cd06d495a7509b45a60ac87d9be88ce41de482f988b74d46426751d9bd1a020d"
+      },
+      "reference": {
+        "ok": false
+      }
     }
   ]
 }
