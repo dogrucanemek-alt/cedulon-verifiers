@@ -64,6 +64,17 @@ def _sign1(octets: bytes):
     return protected, header, payload, signature
 
 
+def _labels_within(header: CborMap, allowed: set) -> bool:
+    """Every protected label is one of `allowed`. A label that is neither an
+    integer nor text (a byte string, array, map, bool or null) is not a profile
+    label: it is refused by type, before any set or equality treats True as 1
+    or an array as unhashable."""
+    for key, _ in header.pairs:
+        if isinstance(key, bool) or not isinstance(key, (int, str)) or key not in allowed:
+            return False
+    return True
+
+
 def _crit_ok(header: CborMap) -> bool:
     if not header.has(2):
         return True
@@ -133,9 +144,7 @@ def verify_hybrid(evidence: object, pairs: list[dict], role: str = "receipt") ->
     except Refusal as refusal:
         return _fail("pq-signature-bad", refusal.name)
     # 5. Profile: labels, then algorithms and content types, then payload and pair digest.
-    c_labels = {k for k, _ in c_header.pairs}
-    p_labels = {k for k, _ in p_header.pairs}
-    if not c_labels <= CLASSIC_LABELS or PAIR_LABEL in c_labels or not p_labels <= PQ_LABELS:
+    if not _labels_within(c_header, CLASSIC_LABELS) or not _labels_within(p_header, PQ_LABELS):
         return _fail("pq-suite-mismatch", "labels")
     if not _crit_ok(c_header) or not _crit_ok(p_header):
         return _fail("pq-suite-mismatch", "crit")

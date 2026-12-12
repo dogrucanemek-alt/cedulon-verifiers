@@ -52,9 +52,17 @@ func mldsaKey(pemText string) (*mldsa.PublicKey, []byte, error) {
 
 func fail(code, detail string) HybridResult { return HybridResult{Code: code, Detail: detail} }
 
+// labelsWithin reports whether every protected label is one of allowed. A label
+// that is neither an integer nor text is not a profile label; it is checked by
+// type first, because a byte string, array or map cannot index a Go map.
 func labelsWithin(h Map, allowed map[any]bool) bool {
 	for _, p := range h {
-		if !allowed[p.Key] {
+		switch p.Key.(type) {
+		case int64, string:
+			if !allowed[p.Key] {
+				return false
+			}
+		default:
 			return false
 		}
 	}
