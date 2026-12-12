@@ -117,7 +117,8 @@ func item(data []byte, pos, depth int) (any, int, error) {
 		}
 		return int64(arg), pos, nil
 	case 1:
-		if arg > maxSafe {
+		// -1 - arg must be at least -(2^53-1), so arg is at most 2^53-2.
+		if arg >= maxSafe {
 			return nil, pos, Refusal("cbor-too-large")
 		}
 		return -1 - int64(arg), pos, nil

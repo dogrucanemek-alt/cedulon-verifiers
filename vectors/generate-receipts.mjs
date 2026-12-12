@@ -86,6 +86,12 @@ add("trailing-octet", "one octet after the COSE_Sign1", presented(Buffer.concat(
 // Payload encodings that are not deterministic, re-signed under the pin.
 const pairs = claimEntries(BASE);
 add("payload-duplicate-key", "a claim label repeated", presented(signSign1(header(), rawMap([...pairs, pairs[0]].sort(byEncodedKey))), BASE));
+// An integer is in -(2^53-1) through 2^53-1, even under a label the tables do not name.
+const withExtraInt = (head) => presented(signSign1(header(), rawMap([...pairs, [-79999, Buffer.from(head, "hex")]].sort(byEncodedKey))), BASE);
+add("payload-int-min-safe", "an ignored label holding -(2^53-1), the lowest integer in range", withExtraInt("3b001ffffffffffffe"));
+add("payload-int-below-min-safe", "an ignored label holding -2^53, one below the range", withExtraInt("3b001fffffffffffff"));
+add("payload-int-max-safe", "an ignored label holding 2^53-1, the highest integer in range", withExtraInt("1b001fffffffffffff"));
+add("payload-int-above-max-safe", "an ignored label holding 2^53, one above the range", withExtraInt("1b0020000000000000"));
 const swapped = [...pairs].sort(byEncodedKey);
 [swapped[0], swapped[1]] = [swapped[1], swapped[0]];
 add("payload-unsorted", "two claim labels out of order", presented(signSign1(header(), rawMap(swapped)), BASE));
@@ -117,6 +123,7 @@ add("presented-timestamp-exponent", "timestampMs written 1.7e12", presented(hone
 add("presented-timestamp-overflow", "timestampMs written 1e400, which is not finite", presented(honestBytes, { ...BASE, timestampMs: raw("1e400") }));
 add("presented-timestamp-off-by-one", "timestampMs written 1700000000001", presented(honestBytes, { ...BASE, timestampMs: raw("1700000000001") }));
 add("presented-timestamp-huge-integer", "timestampMs written as a 310-digit integer, which is not finite in binary64", presented(honestBytes, { ...BASE, timestampMs: raw("9".repeat(310)) }));
+add("presented-unread-member-huge-integer", "a member the verifier does not read holds a 4301-digit integer; the file must still parse", presented(honestBytes, BASE, { extra: raw("1".repeat(4301)) }));
 
 const out = {
   format: "cedulon-verifier-vectors/receipts/1",

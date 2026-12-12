@@ -21,7 +21,7 @@ pub struct HybridPair {
     pub ml_dsa87_spki: String,
 }
 
-/// The evidence verdict with the draft's code and detail.
+/// The evidence verdict; a refusal carries a code and a detail naming it.
 #[derive(Debug, PartialEq)]
 pub struct HybridResult {
     pub ok: bool,

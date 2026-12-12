@@ -183,7 +183,7 @@ def verify_hybrid(evidence: object, pairs: list[dict], role: str = "receipt") ->
         return _fail("pq-suite-mismatch", "role-not-supported")
     # 7. A configured pair holding both kids.
     chosen = None
-    for entry in pairs:
+    for entry in pairs or ():
         try:
             ed_der, pq_der = _spki(entry["ed25519Spki"], Ed25519PublicKey), _spki(entry["mlDsa87Spki"], MLDSA87PublicKey)
         except (ValueError, KeyError, TypeError):

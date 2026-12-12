@@ -83,7 +83,7 @@ fn pin<'a>(f: &'a Value, c: &Value) -> &'a str {
 fn receipt_vectors() {
     let f = load("receipts-v1.json");
     let mut failures = Vec::new();
-    for c in cases(&f, 51) {
+    for c in cases(&f, 56) {
         let r = verify_receipt(&c["presented"], pin(&f, c));
         let id = format!("receipts/{}", c["id"].as_str().unwrap());
         check(

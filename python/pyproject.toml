@@ -4,8 +4,9 @@ build-backend = "hatchling.build"
 
 [project]
 name = "cedulon-verify"
-version = "0.1.1"
+version = "0.1.2"
 description = "Independent verifiers for Cedulon spend receipts, epoch checkpoints and hybrid-signed spend receipts."
+readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.12"
 dependencies = ["cryptography>=48"]
@@ -16,7 +17,9 @@ classifiers = [
 ]
 
 [project.urls]
+Homepage = "https://cedulon.com"
 Repository = "https://github.com/dogrucanemek-alt/cedulon-verifiers"
+Issues = "https://github.com/dogrucanemek-alt/cedulon-verifiers/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/cedulon_verify"]

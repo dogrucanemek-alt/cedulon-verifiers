@@ -4,7 +4,7 @@ Rules (draft-dogru-cedulon-core, "COSE Profile" and "The presented form"):
 definite lengths, shortest integer form, map keys in bytewise lexicographic
 order of their encoded form, no duplicate keys, and only null, bool,
 integers, UTF-8 text, byte strings, arrays and maps. Integers outside
--2^53..2^53-1 are refused as too large. Decoder floors: 65536 octets of
+-(2^53-1)..2^53-1 are refused as too large. Decoder floors: 65536 octets of
 input, 16 levels of nesting below the outermost item, 4096 elements in an
 array or pairs in a map, 16384 octets in one string.
 """
@@ -105,7 +105,8 @@ def _item(data: bytes, pos: int, depth: int) -> tuple[Value, int]:
             raise Refusal("cbor-too-large")
         return arg, pos
     if major == 1:
-        if arg > MAX_SAFE:
+        # -1 - arg must be at least -(2^53-1), so arg is at most 2^53-2.
+        if arg >= MAX_SAFE:
             raise Refusal("cbor-too-large")
         return -1 - arg, pos
     if major in (2, 3):

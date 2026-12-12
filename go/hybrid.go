@@ -16,7 +16,7 @@ type HybridPair struct {
 	MLDSA87Spki string `json:"mlDsa87Spki"`
 }
 
-// HybridResult is the evidence verdict with the draft's code and detail.
+// HybridResult is the evidence verdict; a refusal carries a code and a detail naming it.
 type HybridResult struct {
 	OK     bool
 	Code   string

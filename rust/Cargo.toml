@@ -1,11 +1,12 @@
 [package]
 name = "cedulon-verify"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.89"
 description = "Independent verifiers for Cedulon spend receipts, epoch checkpoints and hybrid-signed spend receipts."
 license = "Apache-2.0"
 repository = "https://github.com/dogrucanemek-alt/cedulon-verifiers"
+homepage = "https://cedulon.com"
 keywords = ["cose", "ml-dsa", "ed25519", "receipts", "verifier"]
 categories = ["cryptography"]
 readme = "README.md"

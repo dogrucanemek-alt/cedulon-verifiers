@@ -111,7 +111,8 @@ fn item(data: &[u8], pos: usize, depth: usize) -> Result<(Cbor, usize), Refusal>
             Ok((Cbor::Int(arg as i64), pos))
         }
         1 => {
-            if arg > MAX_SAFE {
+            // -1 - arg must be at least -(2^53-1), so arg is at most 2^53-2.
+            if arg >= MAX_SAFE {
                 return Err("cbor-too-large");
             }
             Ok((Cbor::Int(-1 - arg as i64), pos))

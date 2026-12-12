@@ -2,11 +2,12 @@
 except the splits listed below, each of which must still be a split (so a fix on either side shows)."""
 
 import json
+import sys
 from pathlib import Path
 
 import pytest
 
-from cedulon_verify import verify_receipt
+from cedulon_verify import loads, verify_receipt
 from cedulon_verify.checkpoint import verify_checkpoint
 from cedulon_verify.hybrid import verify_hybrid
 
@@ -26,8 +27,8 @@ KNOWN_SPLITS = {
 }
 
 SETS = {
-    "receipts": (json.loads((VECTOR_DIR / "receipts-v1.json").read_text(encoding="utf-8")), verify_receipt),
-    "checkpoints": (json.loads((VECTOR_DIR / "checkpoints-v1.json").read_text(encoding="utf-8")), verify_checkpoint),
+    "receipts": (loads((VECTOR_DIR / "receipts-v1.json").read_text(encoding="utf-8")), verify_receipt),
+    "checkpoints": (loads((VECTOR_DIR / "checkpoints-v1.json").read_text(encoding="utf-8")), verify_checkpoint),
 }
 PARAMS = [(name, case) for name, (data, _) in SETS.items() for case in data["cases"]]
 
@@ -44,7 +45,38 @@ def test_same_verdict_as_the_reference(kind, case):
     assert result.ok == reference, f"{kind}/{case['id']}: {case['note']} (this verifier: {result.reason})"
 
 
-HYBRID = json.loads((VECTOR_DIR / "hybrid-v1.json").read_text(encoding="utf-8"))
+HYBRID = loads((VECTOR_DIR / "hybrid-v1.json").read_text(encoding="utf-8"))
+
+
+def test_loads_reads_an_integer_the_json_module_stops_at():
+    text = (VECTOR_DIR / "receipts-v1.json").read_text(encoding="utf-8")
+    before = sys.get_int_max_str_digits()
+    sys.set_int_max_str_digits(4300)  # the interpreter's default
+    try:
+        with pytest.raises(ValueError):
+            json.loads(text)
+        case = next(c for c in loads(text)["cases"] if c["id"] == "presented-unread-member-huge-integer")
+    finally:
+        sys.set_int_max_str_digits(before)
+    assert case["presented"]["extra"] == float("inf")
+
+
+def test_loads_refuses_a_second_json_text():
+    with pytest.raises(ValueError):
+        loads('{"x":1} {}')
+
+
+@pytest.mark.parametrize("word", ["NaN", "Infinity", "-Infinity"])
+def test_loads_refuses_words_that_are_not_json(word):
+    assert json.loads('{"x":%s}' % word)["x"] != 0
+    with pytest.raises(ValueError):
+        loads('{"x":%s}' % word)
+
+
+def test_missing_pair_list_is_a_refusal_not_an_exception():
+    honest = HYBRID["cases"][0]["evidence"]
+    result = verify_hybrid(honest, None, "receipt")
+    assert (result.ok, result.code, result.detail) == (False, "issuer-key-mismatch", "kid")
 
 
 @pytest.mark.parametrize("case", HYBRID["cases"], ids=[c["id"] for c in HYBRID["cases"]])
