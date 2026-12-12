@@ -8,6 +8,7 @@ import pytest
 
 from cedulon_verify import verify_receipt
 from cedulon_verify.checkpoint import verify_checkpoint
+from cedulon_verify.hybrid import verify_hybrid
 
 VECTOR_DIR = Path(__file__).resolve().parents[2] / "vectors"
 
@@ -41,3 +42,12 @@ def test_same_verdict_as_the_reference(kind, case):
         assert result.ok != reference, f"{kind}/{case['id']} is no longer a split: {split}"
         return
     assert result.ok == reference, f"{kind}/{case['id']}: {case['note']} (this verifier: {result.reason})"
+
+
+HYBRID = json.loads((VECTOR_DIR / "hybrid-v1.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("case", HYBRID["cases"], ids=[c["id"] for c in HYBRID["cases"]])
+def test_hybrid_same_verdict_as_the_reference(case):
+    result = verify_hybrid(case["evidence"], HYBRID["policy"]["receiptPairs"], "receipt")
+    assert result.ok == case["reference"]["ok"], f"hybrid/{case['id']}: {case['note']} (this verifier: {result.code} {result.detail})"
