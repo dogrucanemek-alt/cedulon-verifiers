@@ -13,6 +13,17 @@ There are four verifiers:
 - `rust/`: Rust, using `ed25519-dalek` for Ed25519 and `ml-dsa` for ML-DSA-87.
 - `java/`: Java, using Bouncy Castle for Ed25519 and ML-DSA-87 and Jackson for JSON.
 
+## Packages
+
+| Language | Package | Install |
+|---|---|---|
+| Python | [`cedulon-verify`](https://pypi.org/project/cedulon-verify/) on PyPI | `pip install cedulon-verify` |
+| Go | [`github.com/dogrucanemek-alt/cedulon-verifiers/go`](https://pkg.go.dev/github.com/dogrucanemek-alt/cedulon-verifiers/go) | `go get github.com/dogrucanemek-alt/cedulon-verifiers/go` |
+| Rust | [`cedulon-verify`](https://crates.io/crates/cedulon-verify) on crates.io | `cargo add cedulon-verify` |
+| Java | [`io.github.dogrucanemek-alt:cedulon-verify`](https://central.sonatype.com/artifact/io.github.dogrucanemek-alt/cedulon-verify) on Maven Central | the dependency in `java/README.md` |
+
+The README in each verifier's folder shows how to call it.
+
 ## Shared vectors
 
 `vectors/` holds 143 cases: 56 receipts, 44 checkpoints and 43 hybrid-signed receipts. The scripts in this repository generate the cases using `@cedulon/receipts`, `@cedulon/checkpoint` and `@cedulon/cose` at 0.21.1 and record the reference implementation's verdict for each case: accept or refuse.
