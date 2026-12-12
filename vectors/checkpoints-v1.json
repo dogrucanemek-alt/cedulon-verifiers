@@ -297,6 +297,54 @@
       }
     },
     {
+      "id": "optional-audience-unknown-unpresented",
+      "note": "countAudience future-role signed, the presented claims are the seven",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05893a83a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf63a000111dd6b6675747572652d726f6c655840d4561754e630cbcd69b147657fc483f9e5b3e748bf2e37ad099a6dc9a0d670bd0998b72ed96b7a4e5179928dbbc0f3cc64710a4af3813f2da2a50e8376907a07"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
+      "id": "optional-retention-unpresented",
+      "note": "retentionUntilMs signed, the presented claims are the seven",
+      "pin": "issuer",
+      "presented": {
+        "claims": {
+          "epoch": 1,
+          "startMs": 1700000000000,
+          "endMs": 1700003600000,
+          "receiptCount": 2,
+          "chainHeadHash": "abababababababababababababababababababababababababababababababab",
+          "totals": {
+            "USD": "3"
+          },
+          "prevCheckpointHash": null
+        },
+        "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+        "encoding": "cose",
+        "coseHex": "845833a301320378236170706c69636174696f6e2f636564756c6f6e2d636865636b706f696e742b63626f72044806e3fd8fda29bb60a05890a83a000111d4013a000111d51b0000018bcfe568003a000111d61b0000018bd01c56803a000111d7023a000111d87840616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261623a000111d9a16355534461333a000111daf63a000111db1b0000018bd053450058405389149945dd32a737ae868b59b9cc332b72a7df53e837aa012a51179c27a139f31eadf0f8b39c867c9c49bc5d5f0b49699667d864501d7ba5c94b82c5d84109"
+      },
+      "reference": {
+        "ok": false
+      }
+    },
+    {
       "id": "missing-epoch",
       "note": "the epoch label is absent",
       "pin": "issuer",

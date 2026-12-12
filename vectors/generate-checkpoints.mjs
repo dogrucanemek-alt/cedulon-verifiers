@@ -50,6 +50,9 @@ add("presented-carried-key-other", "the carried PEM is another key; the pin deci
 add("optional-retention", "retentionUntilMs and disputePeriodMs signed and presented", signed({ ...BASE, retentionUntilMs: T0 + 7_200_000, disputePeriodMs: 86_400_000 }));
 add("optional-audience-public", "countAudience public", signed({ ...BASE, countAudience: "public" }));
 add("optional-audience-unknown", "countAudience outside the known roles", signed({ ...BASE, countAudience: "future-role" }));
+// The same labels signed but not presented: checkpoint-02 ignores a further signed label.
+add("optional-audience-unknown-unpresented", "countAudience future-role signed, the presented claims are the seven", presented(signSign1(header(), enc(cborMap(entries({ ...BASE, countAudience: "future-role" })))), BASE));
+add("optional-retention-unpresented", "retentionUntilMs signed, the presented claims are the seven", presented(signSign1(header(), enc(cborMap(entries({ ...BASE, retentionUntilMs: T0 + 7_200_000 })))), BASE));
 
 // Structure, types and grammar, re-signed under the pin.
 for (const name of LABELS.map(([n]) => n)) {

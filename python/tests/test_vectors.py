@@ -20,6 +20,8 @@ VECTOR_DIR = Path(__file__).resolve().parents[2] / "vectors"
 KNOWN_SPLITS = {
     ("checkpoints", "optional-retention"): "reference accepts presented retentionUntilMs/disputePeriodMs; no posted draft names them",
     ("checkpoints", "optional-audience-public"): "reference accepts a presented countAudience; no posted draft names it",
+    ("checkpoints", "optional-audience-unknown-unpresented"): "reference refuses a signed label checkpoint-02 says is ignored",
+    ("checkpoints", "optional-retention-unpresented"): "reference refuses a signed label checkpoint-02 says is ignored",
 }
 
 SETS = {
