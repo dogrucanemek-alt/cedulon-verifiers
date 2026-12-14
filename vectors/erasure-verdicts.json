@@ -1,0 +1,370 @@
+{
+  "description": "The id and verdict of each case in erasure-v1.json, and the code of each refusal. Regenerating changes hedged ML-DSA-87 signature bytes, never these.",
+  "cases": [
+    {
+      "id": "basis-retention-ended",
+      "ok": true
+    },
+    {
+      "id": "encoding-json",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "encoding-missing",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "claims-differ",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "empty-receipt-hashes",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "empty-claim-names",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "erased-at-negative",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "erased-at-fraction",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "erased-at-unsafe",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "erased-at-string",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "erased-at-bool",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "basis-unknown",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "signer-hash-malformed",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "claims-missing-field",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "claims-extra-field",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "type-hashes-string",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "type-hash-number",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "type-rows-string",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "type-row-string",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "type-name-number",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "type-basis-number",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "type-signer-number",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "wrapper-version-text",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "wrapper-extra-key",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "receipt-extra-key",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "receipt-null",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "outer-fake-key",
+      "ok": true
+    },
+    {
+      "id": "signer-mismatch",
+      "ok": false,
+      "code": "signer-mismatch"
+    },
+    {
+      "id": "unpinned-signer",
+      "ok": false,
+      "code": "unpinned-signer"
+    },
+    {
+      "id": "classic-broken-pq-missing",
+      "ok": false,
+      "code": "unpinned-signer"
+    },
+    {
+      "id": "pq-missing",
+      "ok": false,
+      "code": "pq-signature-missing"
+    },
+    {
+      "id": "pq-empty",
+      "ok": false,
+      "code": "pq-signature-missing"
+    },
+    {
+      "id": "pq-broken",
+      "ok": false,
+      "code": "pq-signature-bad"
+    },
+    {
+      "id": "pq-other-record",
+      "ok": false,
+      "code": "pq-suite-mismatch"
+    },
+    {
+      "id": "pq-payload-mismatch",
+      "ok": false,
+      "code": "pq-suite-mismatch"
+    },
+    {
+      "id": "pq-pair-digest-mismatch",
+      "ok": false,
+      "code": "pq-suite-mismatch"
+    },
+    {
+      "id": "pq-alg-mismatch",
+      "ok": false,
+      "code": "pq-suite-mismatch"
+    },
+    {
+      "id": "pair-outside-policy",
+      "ok": false,
+      "code": "issuer-key-mismatch"
+    },
+    {
+      "id": "policy-invalid",
+      "ok": false,
+      "code": "hybrid-policy-invalid"
+    },
+    {
+      "id": "issuer-id-128-u1f600",
+      "ok": true
+    },
+    {
+      "id": "issuer-id-129-u1f600",
+      "ok": false,
+      "code": "hybrid-policy-invalid"
+    },
+    {
+      "id": "issuer-id-254-ascii-u1f600",
+      "ok": true
+    },
+    {
+      "id": "issuer-id-255-ascii-u1f600",
+      "ok": false,
+      "code": "hybrid-policy-invalid"
+    },
+    {
+      "id": "issuer-id-256-ascii",
+      "ok": true
+    },
+    {
+      "id": "issuer-id-257-ascii",
+      "ok": false,
+      "code": "hybrid-policy-invalid"
+    },
+    {
+      "id": "issuer-id-empty",
+      "ok": false,
+      "code": "hybrid-policy-invalid"
+    },
+    {
+      "id": "issuer-id-0x1f",
+      "ok": false,
+      "code": "hybrid-policy-invalid"
+    },
+    {
+      "id": "issuer-id-0x20",
+      "ok": true
+    },
+    {
+      "id": "issuer-id-0x7f",
+      "ok": false,
+      "code": "hybrid-policy-invalid"
+    },
+    {
+      "id": "issuer-id-0x80",
+      "ok": true
+    },
+    {
+      "id": "pins-malformed",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "classic-hex-upper",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "classic-hex-too-long",
+      "ok": false,
+      "code": "cbor-too-large"
+    },
+    {
+      "id": "payload-too-long",
+      "ok": false,
+      "code": "cbor-too-large"
+    },
+    {
+      "id": "pq-hex-too-long",
+      "ok": false,
+      "code": "pq-signature-bad"
+    },
+    {
+      "id": "payload-label-missing",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "payload-label-extra",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "payload-nondeterministic",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "basis-subject-request",
+      "ok": true
+    },
+    {
+      "id": "receipts-several",
+      "ok": true
+    },
+    {
+      "id": "unsorted-rows",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "repeated-row",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "receipt-hashes-unsorted",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "receipt-hashes-repeated",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "hash-invalid",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "rows-256",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "rows-257",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "claims-several",
+      "ok": true
+    },
+    {
+      "id": "unsorted-names",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "repeated-name",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "claim-name-unknown",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "names-32",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "names-33",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "row-missing-field",
+      "ok": false,
+      "code": "erasure-shape"
+    },
+    {
+      "id": "row-extra-field",
+      "ok": false,
+      "code": "erasure-shape"
+    }
+  ]
+}

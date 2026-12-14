@@ -50,6 +50,7 @@ def test_same_verdict_as_the_reference(kind, case):
 
 
 HYBRID = loads((VECTOR_DIR / "hybrid-v1.json").read_text(encoding="utf-8"))
+ERASURE = loads((VECTOR_DIR / "erasure-v1.json").read_text(encoding="utf-8"))
 
 
 def test_loads_reads_an_integer_the_json_module_stops_at():
@@ -95,6 +96,20 @@ def test_hybrid_same_verdict_as_the_reference(case):
         assert result.code == ref["code"], f"hybrid/{case['id']}: {got}"
         if ref["detail"] in HYBRID["draftNamedDetails"]:
             assert result.detail == ref["detail"], f"hybrid/{case['id']}: {got}"
+
+
+@pytest.mark.parametrize("case", ERASURE["cases"], ids=[c["id"] for c in ERASURE["cases"]])
+def test_erasure_same_verdict_as_the_reference(case):
+    from cedulon_verify.erasure import verify
+
+    pins = case["pins"] if "pins" in case else ERASURE["keys"]["issuerPins"]
+    policy = case["policy"] if "policy" in case else ERASURE["policy"]
+    result = verify(case["evidence"], pins, policy)
+    ref = case["reference"]
+    got = f"this verifier: {result.code}; reference: {ref.get('code')}"
+    assert result.ok == ref["ok"], f"erasure/{case['id']}: {case['note']} ({got})"
+    if not ref["ok"]:
+        assert result.code == ref["code"], f"erasure/{case['id']}: {got}"
 
 
 CBOR = json.loads((VECTOR_DIR / "cbor-v1.json").read_text(encoding="utf-8"))

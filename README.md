@@ -6,6 +6,8 @@ Independent verifiers for Cedulon spend receipts, epoch checkpoints and hybrid-s
 - `draft-dogru-cedulon-checkpoint-02`: epoch checkpoints
 - `draft-dogru-cedulon-pq-hybrid-01`: Ed25519 and ML-DSA-87 hybrid signatures, for spend receipts
 
+Each verifier also checks an erasure record: a hybrid COSE_Sign1 whose content type is `application/cedulon-erasure-record`. Those cases live in `vectors/erasure-v1.json`.
+
 There are four verifiers:
 
 - `python/`: Python, using `cryptography` for Ed25519 and ML-DSA-87.
@@ -24,15 +26,19 @@ There are four verifiers:
 
 The README in each verifier's folder shows how to call it.
 
+The erasure record check is in this repository and not yet in the published packages above.
+
 ## Shared vectors
 
-`vectors/` holds 499 verification cases (155 receipts, 133 checkpoints and 211 hybrid-signed receipts) and 102 decoder cases in `cbor-v1.json`. The scripts in this repository generate the cases using `@cedulon/receipts`, `@cedulon/checkpoint` and `@cedulon/cose` at 0.21.1 and record the reference implementation's verdict for each case: accept or refuse. For a refused hybrid case they also record the reference's code and detail, for a refused decoder case the name the reference decoder gives, and for an accepted receipt the grammar findings the reference's claim checks give (`malformed-amount` and the malformed hash findings). The Python and Go verifiers report those findings and are compared on them; the Rust and Java verifiers do not report findings.
+`vectors/` holds 574 verification cases (155 receipts, 133 checkpoints, 211 hybrid-signed receipts and 75 erasure records) and 102 decoder cases in `cbor-v1.json`. The receipt, checkpoint and hybrid scripts generate their cases using `@cedulon/receipts`, `@cedulon/checkpoint` and `@cedulon/cose` at 0.21.1 and record the reference implementation's verdict for each case: accept or refuse. For a refused hybrid case they also record the reference's code and detail, for a refused decoder case the name the reference decoder gives, and for an accepted receipt the grammar findings the reference's claim checks give (`malformed-amount` and the malformed hash findings). The Python and Go verifiers report those findings and are compared on them; the Rust and Java verifiers do not report findings.
+
+`vectors/erasure-v1.json` holds the 75 erasure records. `generate-erasure.mjs` generates them from the published `@cedulon/cose`, `@cedulon/core` and `@cedulon/receipts` at 0.23.0. That install lives in `vectors/erasure-0230`, with its own lockfile, so the receipt, checkpoint and hybrid scripts keep `@cedulon/receipts`, `@cedulon/checkpoint` and `@cedulon/cose` at 0.21.1. Each erasure case records the reference verdict and, when the reference refuses, its code. ML-DSA-87 signing is hedged, so regenerating that file changes signature bytes but not the case ids or the verdicts. A refused erasure case has no detail: the verifiers return the code only. `vectors/SHA256SUMS` is the SHA-256 of every vector file: lowercase hex, two spaces, the file name, one file per line. The sum file itself is not listed. `vectors/erasure-verdicts.json` records each erasure case's id and verdict, and the code of each refusal; regeneration must keep them. `npm test` in `vectors/` checks the sums, the published package pins of the erasure records, and those verdicts. The vector files are stored byte for byte (`.gitattributes`), so the sums hold on every platform.
 
 Some cases write a JSON number in another form, such as `1e0` or `1700000000000.0`. A number is the value of its token, so these compare equal to `1` and `1700000000000`. A non-finite number used as a version or a claim is refused. The integers of a signed payload must lie between -(2^53-1) and 2^53-1; four receipt cases cover both ends of that range and the integer just outside each end. One receipt case holds a 4301-digit integer in a member the verifier does not read, so the file must still parse. Some hybrid cases carry their own `policy`, which replaces the file's policy for that case: configured public values in other textual forms, and pair lists that are empty, longer than 32 entries, mix a malformed entry with a valid one, or hold entries of the wrong shape.
 
-To regenerate them, run `npm ci` and `npm run generate` in `vectors/`. Regeneration requires Node.js with ML-DSA support (tested with Node.js 24.22.3). Hybrid signature bytes change on regeneration, but the verdicts remain the same.
+To regenerate them, run `npm ci` in `vectors/` and in `vectors/erasure-0230`, then `npm run generate` in `vectors/`. `npm run generate` runs the receipt, checkpoint, hybrid, decoder and erasure scripts, then rewrites `vectors/SHA256SUMS`. Regeneration requires Node.js with ML-DSA support (tested with Node.js 24.22.3). Hybrid and erasure signature bytes change on regeneration, but the verdicts remain the same.
 
-All four verifiers must reach the reference verdict on every case, except the known splits below. On a refused hybrid case they must also give the reference's code, and its detail when draft-dogru-cedulon-pq-hybrid-01 names that detail; `draftNamedDetails` in `vectors/hybrid-v1.json` lists those names. Where pq-hybrid-01 names no detail, a verifier may use its own name.
+All four verifiers must reach the reference verdict on every case, except the known splits below. On a refused hybrid case they must also give the reference's code, and its detail when draft-dogru-cedulon-pq-hybrid-01 names that detail; `draftNamedDetails` in `vectors/hybrid-v1.json` lists those names. Where pq-hybrid-01 names no detail, a verifier may use its own name. On a refused erasure case they must give the reference's code.
 
 ## Known splits
 
@@ -43,7 +49,7 @@ In four checkpoint cases, the drafts above and the reference disagree. The refer
 - `optional-audience-unknown-unpresented`
 - `optional-retention-unpresented`
 
-The tests require each recorded split to remain a disagreement. To check a newer reference release, update the dependency pins, lockfile and recorded version strings, then regenerate the vectors and rerun the four test suites.
+The tests require each recorded split to remain a disagreement. To check a newer reference release, update the dependency pins, lockfile and recorded version strings, then regenerate the vectors and rerun the four test suites. The erasure records pin the 0.23.0 packages in `vectors/erasure-0230`, not the 0.21.1 packages in `vectors/package.json`.
 
 ## Coverage
 
@@ -78,7 +84,7 @@ Go 1.27:
 
 ```
 cd go
-go test ./...
+go test -count=1 ./...
 ```
 
 Rust 1.89 or later:

@@ -3,6 +3,7 @@
 pub mod cbor;
 pub mod claims;
 pub mod cose;
+pub mod erasure;
 pub mod hybrid;
 pub mod public_value;
 

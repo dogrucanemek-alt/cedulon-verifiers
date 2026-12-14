@@ -1,0 +1,2 @@
+vectors/*.json -text
+vectors/SHA256SUMS -text
