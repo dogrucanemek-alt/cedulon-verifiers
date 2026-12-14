@@ -135,6 +135,47 @@ func TestHybridVectors(t *testing.T) {
 	}
 }
 
+func TestErasureVectors(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "vectors", "erasure-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	var f map[string]any
+	if err := dec.Decode(&f); err != nil {
+		t.Fatal(err)
+	}
+	cases, _ := f["cases"].([]any)
+	if len(cases) == 0 {
+		t.Fatal("no erasure cases")
+	}
+	for _, item := range cases {
+		c := item.(map[string]any)
+		id := c["id"].(string)
+		pins := f["keys"].(map[string]any)["issuerPins"]
+		if _, ok := c["pins"]; ok {
+			pins = c["pins"]
+		}
+		policy := f["policy"]
+		if _, ok := c["policy"]; ok {
+			policy = c["policy"]
+		}
+		r := Verify(c["evidence"], pins, policy)
+		ref := c["reference"].(map[string]any)
+		want := ref["ok"].(bool)
+		if r.OK != want {
+			t.Errorf("erasure/%s: this verifier %v %s, reference %v (%s)", id, r.OK, r.Code, want, c["note"])
+		}
+		if want {
+			continue
+		}
+		if r.Code != ref["code"] {
+			t.Errorf("erasure/%s code: %s, reference %s", id, r.Code, ref["code"])
+		}
+	}
+}
+
 func TestMissingPairListIsARefusal(t *testing.T) {
 	f := load(t, "hybrid-v1.json")
 	r := VerifyHybridReceiptJSON(f.Cases[0].Evidence, nil)

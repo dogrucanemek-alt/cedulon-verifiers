@@ -105,6 +105,28 @@ class VectorsTest {
   }
 
   @Test
+  void erasureVectors() throws IOException {
+    JsonNode f = load("erasure-v1.json");
+    List<String> failures = new ArrayList<>();
+    for (JsonNode c : cases(f, 75)) {
+      JsonNode pins = c.has("pins") ? c.get("pins") : f.get("keys").get("issuerPins");
+      JsonNode policy = c.has("policy") ? c.get("policy") : f.get("policy");
+      Erasure.Result r = Erasure.verify(c.get("evidence"), pins, policy);
+      JsonNode ref = c.get("reference");
+      String id = "erasure/" + c.get("id").textValue();
+      String got = "this verifier: " + r.ok() + " " + r.code() + "; reference: " + ref.get("ok").booleanValue()
+          + " " + ref.path("code").asText("");
+      if (r.ok() != ref.get("ok").booleanValue()) {
+        failures.add(id + ": " + c.get("note").textValue() + " / " + got);
+      }
+      if (!ref.get("ok").booleanValue() && (r.code() == null || !r.code().equals(ref.get("code").textValue()))) {
+        failures.add(id + " code: " + got);
+      }
+    }
+    assertTrue(failures.isEmpty(), String.join("\n", failures));
+  }
+
+  @Test
   void hybridVectors() throws IOException {
     JsonNode f = load("hybrid-v1.json");
     List<Hybrid.Pair> filePairs = pairs(f.get("policy"));

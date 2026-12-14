@@ -3,7 +3,7 @@
 
 use cedulon_verify::cbor::Cbor;
 use cedulon_verify::hybrid::labels_within;
-use cedulon_verify::{verify_checkpoint, verify_hybrid_receipt_json, verify_receipt};
+use cedulon_verify::{erasure::verify, verify_checkpoint, verify_hybrid_receipt_json, verify_receipt};
 use serde_json::Value;
 use std::path::Path;
 
@@ -109,6 +109,36 @@ fn checkpoint_vectors() {
             reference(c),
             &format!("{} / {}", c["note"], r.reason),
         );
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn erasure_vectors() {
+    let f = load("erasure-v1.json");
+    let mut failures = Vec::new();
+    for c in cases(&f, 75) {
+        let pins = c.get("pins").unwrap_or(&f["keys"]["issuerPins"]);
+        let policy = c.get("policy").unwrap_or(&f["policy"]);
+        let result = verify(&c["evidence"], pins, policy);
+        let id = c["id"].as_str().unwrap();
+        let want = reference(c);
+        let (ok, code) = match &result {
+            Ok(()) => (true, String::new()),
+            Err(code) => (false, code.clone()),
+        };
+        if ok != want {
+            failures.push(format!(
+                "erasure/{id}: this verifier {ok} {code}, reference {want} ({})",
+                c["note"]
+            ));
+        }
+        if !want && c["reference"]["code"].as_str() != Some(code.as_str()) {
+            failures.push(format!(
+                "erasure/{id} code: {code}, reference {}",
+                c["reference"]["code"]
+            ));
+        }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

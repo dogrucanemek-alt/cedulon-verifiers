@@ -1,0 +1,10 @@
+{
+  "name": "cedulon-verifier-erasure-0230",
+  "private": true,
+  "description": "Published @cedulon/cose, @cedulon/core and @cedulon/receipts 0.23.0 for generate-erasure.mjs. The other generators keep the 0.21.1 install in vectors/package.json.",
+  "dependencies": {
+    "@cedulon/core": "0.23.0",
+    "@cedulon/cose": "0.23.0",
+    "@cedulon/receipts": "0.23.0"
+  }
+}
