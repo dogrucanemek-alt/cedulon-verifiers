@@ -1,0 +1,65 @@
+{
+  "format": "cedulon-verifier-vectors/hybrid-records/unknown-order/1",
+  "note": "Two effect extracts beside the 116 published cases. The first unknown member is the one Object.keys names. Document order z then a names z; a UTF-16 sort names a. The second body is the raw text {\"-\":1,\"2\":1}: a string key and then an integer index. Object.keys names 2; a UTF-16 sort names -.",
+  "pins": {
+    "effect": {
+      "ed25519SpkiPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAWvmd1dRjDi+6Ca3fokUvt8VDwz2DazOQhgPnk4ar2kc=\n-----END PUBLIC KEY-----\n",
+      "mlDsa87SpkiPem": "-----BEGIN PUBLIC KEY-----\nMIIKMjALBglghkgBZQMEAxMDggohAKGeRzZrpgfWOcHDQCensAIxIjNoZdJp8Tdo\nFvHAjEB3cfQ+CpvIxExDFSgRJDPV8WJYXxlEBMXJFIqtGDlRe8yHpuI5nUIExgX5\nw1U8Cq+FKjgjNtyRBaXxHp92UGjr+gldovk+IP3pK/cXsudR9cBdPe22dWh04//9\nbPpQiBGnnx2XfFIbAY7c9G5p362Mwy6xJnQjDphBsZLqqhkp4UroZTKbADSKiRar\n9HW/DrjJI/z+6ypuL8xUqrO/7mSqELrtXoxc/LeFEHjRYv0d2dlQvW+7Kwysgdds\nSfWTdn5e0JW2G9dMsVt52GKJI6LnXjES1MFMQHRy3RDkOB+TTtniNohw4yGBrrdj\nUk8ut8ULcS9F+Q5w5llAJ7BICNPPF8OxbJWHVtDO9yc69lWMxcryfUWu6+a9md0i\nWXOI+qwldYjn5afdik+rtcdgop1Ph3ei5ENFoYeKZuWsu/3EEAVqLVaEA1UrjnB7\nyvrZgxWhLagSegrO4dzg8eoHgeQvts2YwPivgHBGoxpWAbaKsVEuNXR0PaY/txS7\nIjSUHjDm3vYRM8nJ6oz4ffiExYpZjyTEd55gA23jti67Zib6g6E+F7NBNiYFkjwc\nTyeya0u34Zpkvw3n0CLYTUh2PuBQkWWm05ERaK8VIiW3ZV8/2RlTnK5n0iaRiFH7\ntbLtusmntuBnfkPljAsX6IpimR2BW+OkgNuZweBguYaBXZ/R+Zbzok+xs79Kq/T5\ntSgtg/QbU433/sQSs0pC7aDN1Fhn6AHPO593utWvG84rzYZuYd0zvuhP6pOiax69\nhwR1Zyypd55gcdJDelgNeY00KpfqbF9yP13aUcb8jFjROEUnoirL2tenqiSdD5hb\nLxh0QjWwJaMCiy87LXmJTcVyQ+FiUHeCxEHOA1GZ5ZljUXYg8lF7FGSdNOdTWS5+\n+nYi19SyrVhtKNoE1irvH5RSePG+mmz925GIEnKFsgOpuMhWl3ekjrnBAiHwh0aD\noKqciwboJ+tWW1UtTTQ+scMsfJOHLk2dObDHXDTyd0JzWX5ANzGc65g92wpAtbIe\nI0Bm8hw8iARaFCJOsQ+T62SH+zgf7rA/jDparT++oEFzr+X4yWhTvte3uktlJsUS\nqpbN9zxNqRvu2QBR7eE3ax5H3hdmd32eV+41ygrDkZQlLzk0sXkBf2zaeT4bIkGz\npw7CmOxrZRdknK70njmbRLxOoy5UCDmQ4fexbQJtV7xw6niEXVAQactyCP38+TXl\nUfuHXZYHkMCtrKpcuwKnarG/Kxr+ylPBXuiMkB9RG2fpEfPEz2eP//BoNdyiwby7\nCRq7ONr1XyhJfOHL5eGWK9rvlTFPQ6Yu4OxOtyk8o692Ph8deAYC+dE4ggwKhZlK\n2wYV2TC/j2CfCu1MkTsvFX9kOO+lPaa8mhCTNkwPgOX6IK2cGrhkTsnyPqr1mb+s\ngvpJu1xAHdroSw8ZF7/05wQiETUSy9fWYTHtSGzDyS4191DoIzXJP+pUWR2Yj5/J\nO2QwGids0lAxQfEKiaZ3UOCteC5LyojWSphnH71Jis6UhLXPknd+0iboSZUSTLj1\n0XtPtKgo7gQ8klWS8vFOar6CTSzAxp+rUIhgB8b369fqLQBlheeI7siOq6U2EUL7\nMhgQpk3c53Lct5y76hYn8jOHHw8aJ060cPyDMSbYXGi8RqHZDkN4uJRnxPDoCECF\njj/Lnu6i6p9aVt0AO9ynuQs0ll+hY7vosfSdwlmLB7nGBe+/txYP5Ky+X1ahZ4iL\nj8LquKQakS7bbCxzThTMpbhgHLMIIIt9OUUxpTLfQdRIGjcu96JTBr1AISffHZEe\nEiW58JM2yn0FrU6bZgHEXa6nPOVpj1kYzF5QY4HLvqGL/SXpsZ6/JegMfGAOBVu/\nv8WK9CPEy353qT+EADrYRPXiu5UsxFMieR59OKOjalHFVv4Sbth/aYcv1iEUvWtH\nizImP9v0TTMetR0nj7KCJ99250diyQXL+HcYVf2D6AW9kd5KjvVOtDBTZUrspEA+\nVdcpyk3jJDdAWCov3j5xcexEJC+RhhQ02OxxWgnIsIkh/F2h4e8wJepcdOlNKHqF\nwO5KVmq/5y5VB/Oyj2t48Q3liyc1LTypl1EkiWv8ifoicVngYgefbGyWDk0yQKlT\nTRzGMDXfD0fQjEjSD+nzo0kiJyjstTkF/bLP9TWd9+ljkaTOhIDv6ldAQ+KqnmGe\njs17WcCefUPnjsORMKs3ecSr6xPa/9dtkz2M6ZsVkTzA3IIc/6YbT3IqgqEjCZtN\nHVWlQYROlPGShZQtjaIZFsBnJoXWxjRexJ3V2vvUm5Dg5rVC9q6IY8mgFQVjf+Uh\ne+9gmNIDzCzYTpuXjtxLnz0hjX9teEqgp5ia1bQvyDUZj7sBbfNdZMAjw0g8H+RW\nQquaKV3wzDs/cAglJpvHrOPop9uhAELNW+oDLzyZyIEwb9ouXBIheNXkAeNz8ZEy\nLpTVuK+ssDdj95fw9fskBEgFTvl4oDKdPq10ZnOZzFFZqisGmLzaQI1j1C7rgc9v\n6lJqzh1/lV7Hd8AyCrZHmgfYYIIQAJ7+xERlKpLhiuZMkUv10GSAVrcTNEskmK+u\nMBrdrlLbngiFLuk3zERmiq5EXIlkC4I3CnpbN01gf7Q3Js3QQtETY9nCfRPjhT3T\nAbLUnDpcerScryqUUKsGul+DyLWrU03ZTJbDvZIiEwKZVJLpggqqlQJbrKjiXuO2\nA/hXFJFugdO+cWHA4VgEkakGSfTHuPV7mOLECMdTaft6HW8EOl52tB+DaxAXvcuM\nOdHlDN0VV7aYkJdq3fsje7ZusWR5CQn9PYVsr14WCFFE36aaEVFtrQAKoRyUw6SP\nmJCtxx5wCPIWxmFl6Qf07xroSUIF2oOpbyiYejoSceuE8cl6OaPi4URdRVtE0a9e\nH8O6dCKdIZcU3IX0ZFfPWkfoZ9Xy1wltzyf0RemsqkpCR63IrtZwfxqmzke2sjcs\ncSLRpvMEde4uRbVdTam5kCsmpNmo/e4hkHn8WJjPTLVj6W21ZfQrTSimmxKdUgQl\n233JuQsZModiOXFMLDitBi8KxWlgJSKMkWxxXfaA+A1AraKnmGBP+DKqRtB/A5Ti\nwAykLahTRT4zf/APWHxL6IeFEksmBYThLjq5zTozgm2vsK1NZ8YLQ3kx8nrEOMOv\ne1XtZCj/egbGsWwL3LWGhYmHh2vECfrswUjX3NyBhY/6MOy343HBdY3K0uRIYwId\nBb52B16OVn+edPMAoVjDRb/YTuRdn8ZawFRNtvaaXtktkQvaCtI3E54j6CaYk206\nD8JraC8+1aPsxBtmvNdjIpCR3rvLh883PBKkM5o8LD3XQXNl2ubYJOIIerDvEfSn\nlDtCFO9fcUCf3WOHg7OJEuZlQgAfX9o0G53hCb9VbFE3X1OtTzs9DzquH9MqYp45\nnODt5Rr0C9NH2Bu7UM0NaCj/o2r8sw==\n-----END PUBLIC KEY-----\n"
+    }
+  },
+  "cases": [
+    {
+      "id": "effect-extract/unknown-order-za",
+      "kind": "effect-extract",
+      "evidence": {
+        "extract": {
+          "body": {
+            "z": 1,
+            "a": 1
+          },
+          "pqCoseHex": "aa",
+          "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAWvmd1dRjDi+6Ca3fokUvt8VDwz2DazOQhgPnk4ar2kc=\n-----END PUBLIC KEY-----\n",
+          "signature": "cISNy8XioG9IvfOJBV9e1KMuJ77G10KWOL9TjEwurQ38lkVQ7/qAUtl9MsWaniUK02q/C0OYFLU8TkUn0ockAA=="
+        }
+      },
+      "caller": {
+        "policy": {
+          "issuerId": "cedulon-pq-v2 issuer",
+          "pins": [
+            "effect"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "refused",
+        "code": "pq-suite-mismatch",
+        "detail": "unknown-effect-field-z"
+      }
+    },
+    {
+      "id": "effect-extract/unknown-order-index",
+      "kind": "effect-extract",
+      "evidence": {
+        "extract": {
+          "body": {"-":1,"2":1},
+          "pqCoseHex": "aa",
+          "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAWvmd1dRjDi+6Ca3fokUvt8VDwz2DazOQhgPnk4ar2kc=\n-----END PUBLIC KEY-----\n",
+          "signature": "cISNy8XioG9IvfOJBV9e1KMuJ77G10KWOL9TjEwurQ38lkVQ7/qAUtl9MsWaniUK02q/C0OYFLU8TkUn0ockAA=="
+        }
+      },
+      "caller": {
+        "policy": {
+          "issuerId": "cedulon-pq-v2 issuer",
+          "pins": [
+            "effect"
+          ]
+        }
+      },
+      "expected": {
+        "verdict": "refused",
+        "code": "pq-suite-mismatch",
+        "detail": "unknown-effect-field-2"
+      }
+    }
+  ]
+}

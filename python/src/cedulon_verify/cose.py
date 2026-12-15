@@ -31,11 +31,22 @@ class Sign1:
     signature: bytes
 
 
-def hex_bytes(text: object) -> bytes:
-    """The lowercase hex an object travels as."""
+def utf16_units(text: str) -> int:
+    """UTF-16 code units. A code point above U+FFFF counts as two."""
+    return sum(2 if ord(char) > 0xFFFF else 1 for char in text)
+
+
+def hex_bytes(text: object, *, units=None) -> bytes:
+    """The lowercase hex an object travels as.
+
+    ``units`` counts the length used for the odd check. The default counts
+    code points, which receipts, checkpoints and hybrid keep; the dispute
+    and erasure paths pass UTF-16 code units.
+    """
     if not isinstance(text, str):
         raise Refusal("hex-not-hex")
-    if len(text) % 2 == 1:
+    count = len(text) if units is None else units(text)
+    if count % 2 == 1:
         raise Refusal("hex-odd")
     for ch in text:
         if ch in "0123456789abcdef":

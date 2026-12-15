@@ -1,0 +1,10 @@
+{
+  "name": "cedulon-verifier-sealed-0230",
+  "private": true,
+  "description": "Published @cedulon/cose, @cedulon/disclosure-hpke and @cedulon/receipts 0.23.0 for generate-sealed.mjs.",
+  "dependencies": {
+    "@cedulon/cose": "0.23.0",
+    "@cedulon/disclosure-hpke": "0.23.0",
+    "@cedulon/receipts": "0.23.0"
+  }
+}

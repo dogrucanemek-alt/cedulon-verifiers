@@ -79,7 +79,7 @@ func VerifyHybridReceiptJSON(evidence any, pairs any) HybridResult {
 	}
 	typed := make([]HybridPair, 0, len(list))
 	for _, e := range list {
-		m, ok := e.(map[string]any)
+		m, ok := asMap(e)
 		if !ok || len(m) != 2 {
 			return fail("hybrid-pin-invalid", "pin-shape")
 		}
@@ -129,7 +129,7 @@ func VerifyHybridReceipt(evidence any, pairs []HybridPair) HybridResult {
 	if bad != nil {
 		return *bad
 	}
-	ev, ok := evidence.(map[string]any)
+	ev, ok := asMap(evidence)
 	if !ok {
 		return fail("pq-suite-mismatch", "wrapper-members")
 	}
@@ -155,7 +155,7 @@ func VerifyHybridReceipt(evidence any, pairs []HybridPair) HybridResult {
 			return fail("pq-suite-mismatch", "wrapper-members")
 		}
 	}
-	inner, ok := ev["receipt"].(map[string]any)
+	inner, ok := asMap(ev["receipt"])
 	if !ok {
 		return fail("pq-suite-mismatch", "wrapper-members")
 	}
@@ -244,7 +244,7 @@ func VerifyHybridReceipt(evidence any, pairs []HybridPair) HybridResult {
 	if inner["encoding"] != "cose" {
 		return fail("pq-suite-mismatch", "encoding")
 	}
-	if _, ok := inner["claims"].(map[string]any); !ok {
+	if _, ok := asMap(inner["claims"]); !ok {
 		return fail("pq-suite-mismatch", "claims")
 	}
 	claims, err := DecodeReceiptClaims(c.Payload)

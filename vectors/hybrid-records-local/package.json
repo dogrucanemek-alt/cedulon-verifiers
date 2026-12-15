@@ -1,0 +1,15 @@
+{
+  "name": "cedulon-verifier-hybrid-records-local",
+  "private": true,
+  "description": "Local provenance for generate-hybrid-records.mjs --local. The eight dependencies are tarballs packed from Cedulon commit 80313fe54f37b002109b13984d3842a8d8641045. Their manifests say 0.23.0. They are not the published registry packages at 0.23.0 and not the published @cedulon/*@0.24.0 packages. This file does not resolve those names from the registry. It checks a prepared tree beside the published install.",
+  "dependencies": {
+    "@cedulon/audit": "file:./packed/cedulon-audit-0.23.0.tgz",
+    "@cedulon/checkpoint": "file:./packed/cedulon-checkpoint-0.23.0.tgz",
+    "@cedulon/core": "file:./packed/cedulon-core-0.23.0.tgz",
+    "@cedulon/cose": "file:./packed/cedulon-cose-0.23.0.tgz",
+    "@cedulon/effect-extract": "file:./packed/cedulon-effect-extract-0.23.0.tgz",
+    "@cedulon/manifest": "file:./packed/cedulon-manifest-0.23.0.tgz",
+    "@cedulon/receipts": "file:./packed/cedulon-receipts-0.23.0.tgz",
+    "@cedulon/x402-adapter": "file:./packed/cedulon-x402-adapter-0.23.0.tgz"
+  }
+}

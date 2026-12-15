@@ -1,0 +1,15 @@
+{
+  "name": "cedulon-verifier-hybrid-records-0240",
+  "private": true,
+  "description": "Published provenance for generate-hybrid-records.mjs --published. Pins @cedulon/*@0.24.0 from the npm registry. npm ci in this directory installs that set, and package-lock.json records each package's version and integrity.",
+  "dependencies": {
+    "@cedulon/audit": "0.24.0",
+    "@cedulon/checkpoint": "0.24.0",
+    "@cedulon/core": "0.24.0",
+    "@cedulon/cose": "0.24.0",
+    "@cedulon/effect-extract": "0.24.0",
+    "@cedulon/manifest": "0.24.0",
+    "@cedulon/receipts": "0.24.0",
+    "@cedulon/x402-adapter": "0.24.0"
+  }
+}

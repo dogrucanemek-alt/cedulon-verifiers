@@ -12,6 +12,7 @@ SPKI thumbprint, then the hybrid pair and the PQ half. A refusal is a code.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import re
 from dataclasses import dataclass
@@ -22,7 +23,7 @@ from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA87PublicKey
 
 from . import public_value
 from .cbor import CborMap, Refusal, decode, encode
-from .cose import Sign1, hex_bytes, spki_der, verify_sign1
+from .cose import Sign1, hex_bytes, spki_der, utf16_units, verify_sign1
 
 CTY = "application/cedulon-erasure-record"
 LABELS = (-70901, -70902, -70903, -70904, -70905)
@@ -88,7 +89,7 @@ def _verify(record: object, issuer_pins: object, hybrid_policy: object) -> Erasu
     pairs = _policy(hybrid_policy)
     if pairs is None:
         return _no("hybrid-policy-invalid")
-    code = _pq(hex_bytes(receipt["coseHex"]), opened, pq_hex, pairs)
+    code = _pq(hex_bytes(receipt["coseHex"], units=utf16_units), opened, pq_hex, pairs)
     return ErasureResult(True) if code is None else _no(code)
 
 
@@ -315,24 +316,43 @@ def _open(octets: bytes) -> Sign1:
     return Sign1(protected, header, payload, signature)
 
 
-def _read_classic(cose_hex: object):
+def _hex_half(text: str) -> bytes:
+    """One hex half of an erasure or dispute record, read as the reference reads it.
+
+    Its length in UTF-16 code units against the bound (``hex-too-long``), then
+    the odd check and the digits.
+    """
+    if utf16_units(text) > HEX_MAX:
+        raise Refusal("hex-too-long")
+    return hex_bytes(text, units=utf16_units)
+
+
+def _read_classic(cose_hex: object, content_type: str | None = CTY, shape: str = "erasure-shape", *, named: bool = False):
     if type(cose_hex) is not str:
-        return "erasure-shape"
-    if len(cose_hex) > HEX_MAX:
-        return "cbor-too-large"
+        return shape
     try:
-        opened = _open(hex_bytes(cose_hex))
+        opened = _open(_hex_half(cose_hex))
     except Refusal as refusal:
-        return "cbor-too-large" if refusal.name == "cbor-too-large" else "erasure-shape"
-    if opened.header.get(3) != CTY:
-        return "erasure-shape"
+        if refusal.name == "hex-too-long":
+            return "cbor-too-large"
+        if named or refusal.name == "cbor-too-large":
+            return refusal.name
+        return shape
+    if content_type is not None and opened.header.get(3) != content_type:
+        return shape
     return opened
 
 
-def _classic_ok(msg: Sign1, pem: str) -> bool:
+def _classic_ok(msg: Sign1, pem: str, content_type: str = CTY) -> bool:
     if type(msg.header.get(1)) is not int or msg.header.get(1) != -19:
         return False
-    return verify_sign1(msg, pem, CTY)
+    return verify_sign1(msg, pem, content_type)
+
+
+def _classic_der_ok(msg: Sign1, der: bytes, content_type: str) -> bool:
+    body = base64.b64encode(der).decode("ascii")
+    pem = f"-----BEGIN PUBLIC KEY-----\n{body}\n-----END PUBLIC KEY-----\n"
+    return _classic_ok(msg, pem, content_type)
 
 
 def _issuer_ok(value: object) -> bool:
@@ -404,20 +424,28 @@ def _labels(header: CborMap, pq: bool) -> bool:
     return saw_pair if pq else True
 
 
-def _pq(classic_bytes: bytes, classic: Sign1, pq_hex: str, pairs: list) -> str | None:
+def _matching_pair(classic: Sign1, pq: Sign1, pairs: list):
+    classic_kid = classic.header.get(4)
+    pq_kid = pq.header.get(4)
+    for item in pairs:
+        if hashlib.sha256(item[0]).digest()[:8] == classic_kid and hashlib.sha256(item[1]).digest()[:8] == pq_kid:
+            return item
+    return None
+
+
+def _pq_suite(classic_bytes: bytes, classic: Sign1, pq_hex: str, content_type: str = CTY):
+    """Open the PQ half and check the hybrid profile through the pair binding. A match is the PQ message."""
     if pq_hex == "":
         return "pq-signature-missing"
-    if len(pq_hex) > HEX_MAX:
-        return "pq-signature-bad"
     try:
-        opened = _open(hex_bytes(pq_hex))
+        opened = _open(_hex_half(pq_hex))
     except Refusal:
         return "pq-signature-bad"
     if not _labels(classic.header, False) or not _labels(opened.header, True):
         return "pq-suite-mismatch"
     if classic.header.get(1) != -19 or opened.header.get(1) != -50:
         return "pq-suite-mismatch"
-    if classic.header.get(3) != CTY or opened.header.get(3) != CTY:
+    if classic.header.get(3) != content_type or opened.header.get(3) != content_type:
         return "pq-suite-mismatch"
     if opened.payload != classic.payload:
         return "pq-suite-mismatch"
@@ -425,25 +453,44 @@ def _pq(classic_bytes: bytes, classic: Sign1, pq_hex: str, pairs: list) -> str |
     expected = [1, [-19, -50], hashlib.sha384(classic_bytes).digest()]
     if not isinstance(pair, list) or encode(pair) != encode(expected):
         return "pq-suite-mismatch"
-    classic_kid = classic.header.get(4)
-    pq_kid = opened.header.get(4)
-    chosen = next(
-        (
-            item
-            for item in pairs
-            if hashlib.sha256(item[0]).digest()[:8] == classic_kid and hashlib.sha256(item[1]).digest()[:8] == pq_kid
-        ),
-        None,
-    )
+    return opened
+
+
+def _pq_chosen(classic: Sign1, opened: Sign1, pairs: list):
+    """The configured pair named by the two kids, or a refusal code."""
+    chosen = _matching_pair(classic, opened, pairs)
     if chosen is None:
         return "issuer-key-mismatch"
     if len(opened.signature) != PQ_SIG_LEN:
         return "pq-signature-bad"
+    return chosen
+
+
+def _pq_profile(classic_bytes: bytes, classic: Sign1, pq_hex: str, pairs: list, content_type: str = CTY):
+    """The hybrid profile, or a refusal code. A match is the PQ message and the configured pair."""
+    opened = _pq_suite(classic_bytes, classic, pq_hex, content_type)
+    if isinstance(opened, str):
+        return opened
+    chosen = _pq_chosen(classic, opened, pairs)
+    if isinstance(chosen, str):
+        return chosen
+    return opened, chosen
+
+
+def _pq_signature(opened: Sign1, pq_der: bytes) -> str | None:
     try:
-        key = serialization.load_der_public_key(chosen[1])
+        key = serialization.load_der_public_key(pq_der)
         if not isinstance(key, MLDSA87PublicKey):
             raise ValueError("not ML-DSA-87")
         key.verify(opened.signature, encode(["Signature1", opened.protected, b"", opened.payload]))
     except (InvalidSignature, ValueError):
         return "pq-signature-bad"
     return None
+
+
+def _pq(classic_bytes: bytes, classic: Sign1, pq_hex: str, pairs: list, content_type: str = CTY) -> str | None:
+    profile = _pq_profile(classic_bytes, classic, pq_hex, pairs, content_type)
+    if isinstance(profile, str):
+        return profile
+    opened, chosen = profile
+    return _pq_signature(opened, chosen[1])

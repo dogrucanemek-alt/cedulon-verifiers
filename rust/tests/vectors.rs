@@ -113,6 +113,39 @@ fn checkpoint_vectors() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+/// 131071 ASCII zeros and a suffix, on the classic or the PQ half of basis-retention-ended; the codes are Cedulon 0.23.0's.
+#[test]
+fn erasure_hex_length_counts_utf16_units() {
+    let rows = [
+        ("classic", "\u{e9}", "erasure-shape"),
+        ("classic", "\u{1f600}", "cbor-too-large"),
+        ("classic", "0", "erasure-shape"),
+        ("classic", "00", "cbor-too-large"),
+        ("pq", "\u{e9}", "pq-signature-bad"),
+        ("pq", "\u{1f600}", "pq-signature-bad"),
+        ("pq", "0", "pq-signature-bad"),
+        ("pq", "00", "pq-signature-bad"),
+    ];
+    let f = load("erasure-v1.json");
+    for (half, suffix, code) in rows {
+        let mut evidence = f["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["id"] == "basis-retention-ended")
+            .unwrap()["evidence"]
+            .clone();
+        let value = serde_json::Value::String(format!("{}{suffix}", "0".repeat(131071)));
+        if half == "classic" {
+            evidence["receipt"]["coseHex"] = value;
+        } else {
+            evidence["pqCoseHex"] = value;
+        }
+        let got = verify(&evidence, &f["keys"]["issuerPins"], &f["policy"]);
+        assert_eq!(got, Err(code.to_string()), "{half} {suffix:?}");
+    }
+}
+
 #[test]
 fn erasure_vectors() {
     let f = load("erasure-v1.json");

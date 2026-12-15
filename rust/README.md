@@ -28,6 +28,31 @@ fn check_erasure(
 }
 ```
 
+`sealed::open_sealed_disclosure` opens the sealed objects of a disclosure record. Verify the record first with `dispute::verify_disclosure_with_pair`: only a successful verification returns the `DisclosureFacts` it takes, so the objects are opened against the recipient, record hash, receipt hashes and pair the record signs. The objects may come in any order: each is matched to the receipt its protected `receiptHash` names, and the plaintexts follow the order of the record's receipt hashes. Each object is its own HPKE context, opened with `hpke` 0.15.3 (MLKEM1024-P384, HKDF-SHA384, AES-256-GCM). Pass the facts, the KEM statement hash in lowercase hex, the 32-octet recipient private key and the sealed objects as a JSON array. A refused `Opened` carries the code and, when one object is refused, that object's index.
+
+```rust
+use cedulon_verify::dispute::verify_disclosure_with_pair;
+use cedulon_verify::sealed::open_sealed_disclosure;
+use serde_json::Value;
+
+fn open_sealed(
+    record: &Value,
+    opening: &Value,
+    policy: &Value,
+    pins: &Value,
+    held: &Value,
+    kem_statement_hash: &str,
+    private_key: &[u8],
+    sealed: &Value,
+) -> Result<Vec<Vec<u8>>, String> {
+    let facts = verify_disclosure_with_pair(record, opening, policy, pins, held)?;
+    let opened = open_sealed_disclosure(&facts, kem_statement_hash, private_key, sealed);
+    if opened.ok { Ok(opened.plaintexts) } else { Err(opened.code.unwrap_or_default()) }
+}
+```
+
+`hybrid_records::verify_hybrid_record` checks one case of `vectors/hybrid-records-v1.json`. The kind is `dispute-opening`, `recipient-retention`, `rail-extract`, `effect-extract`, `manifest`, `decision-record`, `inclusion`, `countersign`, `blinded-holder` or `dispute`. Pass the evidence, the caller and the named `HybridPair` values. A dispute sets `report`. Every other kind returns `result`: `ok`, and on a refusal `code` and `detail`, including an empty detail.
+
 The crate enables the `arbitrary_precision` feature of `serde_json`, to defer the binary64 conversion of a JSON number until it is compared. Exponent notation may be normalized during parsing. Cargo may unify this feature with other normal dependencies that use the same resolved version of `serde_json`.
 
 Before parsing, apply the file rules of pq-hybrid-01: one JSON text, at most 262144 bytes, UTF-8 without a byte order mark, and values nested at most 64 levels deep. Treat a file that does not parse as refused.

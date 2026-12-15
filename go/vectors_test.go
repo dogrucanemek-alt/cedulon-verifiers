@@ -135,6 +135,67 @@ func TestHybridVectors(t *testing.T) {
 	}
 }
 
+// 131071 ASCII zeros and a suffix, on the classic or the PQ half of basis-retention-ended; the codes are Cedulon 0.23.0's.
+// The reference's inner refusals of a hex half, which the public codes merge.
+func TestHexHalfCountsUTF16Units(t *testing.T) {
+	rows := []struct{ text, want string }{
+		{strings.Repeat("0", 131071) + "\u00e9", "hex-not-hex"},
+		{strings.Repeat("0", 131071) + "\U0001F600", "hex-too-long"},
+		{"\u00e9", "hex-odd"},
+		{"\U0001F600", "hex-not-hex"},
+	}
+	for _, row := range rows {
+		_, err := hexHalf(row.text)
+		if err != Refusal(row.want) {
+			t.Errorf("%d units: %v, want %s", utf16Units(row.text), err, row.want)
+		}
+	}
+}
+
+func TestErasureHexLengthCountsUTF16Units(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "vectors", "erasure-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := []struct {
+		half, suffix, code string
+	}{
+		{"classic", "\u00e9", "erasure-shape"},
+		{"classic", "\U0001F600", "cbor-too-large"},
+		{"classic", "0", "erasure-shape"},
+		{"classic", "00", "cbor-too-large"},
+		{"pq", "\u00e9", "pq-signature-bad"},
+		{"pq", "\U0001F600", "pq-signature-bad"},
+		{"pq", "0", "pq-signature-bad"},
+		{"pq", "00", "pq-signature-bad"},
+	}
+	for _, row := range rows {
+		dec := json.NewDecoder(bytes.NewReader(raw))
+		dec.UseNumber()
+		var f map[string]any
+		if err := dec.Decode(&f); err != nil {
+			t.Fatal(err)
+		}
+		var evidence map[string]any
+		for _, item := range f["cases"].([]any) {
+			c := item.(map[string]any)
+			if c["id"] == "basis-retention-ended" {
+				evidence = c["evidence"].(map[string]any)
+			}
+		}
+		value := strings.Repeat("0", 131071) + row.suffix
+		if row.half == "classic" {
+			evidence["receipt"].(map[string]any)["coseHex"] = value
+		} else {
+			evidence["pqCoseHex"] = value
+		}
+		r := Verify(evidence, f["keys"].(map[string]any)["issuerPins"], f["policy"])
+		if r.OK || r.Code != row.code {
+			t.Errorf("%s %q: ok %v code %s, want %s", row.half, row.suffix, r.OK, r.Code, row.code)
+		}
+	}
+}
+
 func TestErasureVectors(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("..", "vectors", "erasure-v1.json"))
 	if err != nil {

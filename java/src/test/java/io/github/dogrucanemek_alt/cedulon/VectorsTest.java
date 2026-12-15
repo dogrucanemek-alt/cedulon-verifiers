@@ -104,6 +104,40 @@ class VectorsTest {
     assertTrue(failures.isEmpty(), String.join("\n", failures));
   }
 
+  /** 131071 ASCII zeros and a suffix, on the classic or the PQ half of basis-retention-ended; the codes are Cedulon 0.23.0's. */
+  @Test
+  void erasureHexLengthCountsUtf16Units() throws IOException {
+    String[][] rows = {
+      {"classic", "\u00e9", "erasure-shape"},
+      {"classic", "\uD83D\uDE00", "cbor-too-large"},
+      {"classic", "0", "erasure-shape"},
+      {"classic", "00", "cbor-too-large"},
+      {"pq", "\u00e9", "pq-signature-bad"},
+      {"pq", "\uD83D\uDE00", "pq-signature-bad"},
+      {"pq", "0", "pq-signature-bad"},
+      {"pq", "00", "pq-signature-bad"},
+    };
+    for (String[] row : rows) {
+      JsonNode f = load("erasure-v1.json");
+      JsonNode c = null;
+      for (JsonNode item : f.get("cases")) {
+        if ("basis-retention-ended".equals(item.get("id").textValue())) {
+          c = item;
+        }
+      }
+      com.fasterxml.jackson.databind.node.ObjectNode evidence =
+          (com.fasterxml.jackson.databind.node.ObjectNode) c.get("evidence");
+      String value = "0".repeat(131071) + row[1];
+      if (row[0].equals("classic")) {
+        ((com.fasterxml.jackson.databind.node.ObjectNode) evidence.get("receipt")).put("coseHex", value);
+      } else {
+        evidence.put("pqCoseHex", value);
+      }
+      Erasure.Result r = Erasure.verify(evidence, f.get("keys").get("issuerPins"), f.get("policy"));
+      assertEquals(row[2], r.ok() ? null : r.code(), row[0] + " " + row[1]);
+    }
+  }
+
   @Test
   void erasureVectors() throws IOException {
     JsonNode f = load("erasure-v1.json");

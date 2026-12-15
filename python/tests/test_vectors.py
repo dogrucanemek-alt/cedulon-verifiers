@@ -112,6 +112,35 @@ def test_erasure_same_verdict_as_the_reference(case):
         assert result.code == ref["code"], f"erasure/{case['id']}: {got}"
 
 
+ERASURE_LENGTHS = [
+    ("classic", "\u00e9", "erasure-shape"),
+    ("classic", "\U0001F600", "cbor-too-large"),
+    ("classic", "0", "erasure-shape"),
+    ("classic", "00", "cbor-too-large"),
+    ("pq", "\u00e9", "pq-signature-bad"),
+    ("pq", "\U0001F600", "pq-signature-bad"),
+    ("pq", "0", "pq-signature-bad"),
+    ("pq", "00", "pq-signature-bad"),
+]
+
+
+@pytest.mark.parametrize("half,suffix,code", ERASURE_LENGTHS, ids=[f"{h}-{s.encode('unicode_escape').decode()}" for h, s, _ in ERASURE_LENGTHS])
+def test_erasure_hex_length_counts_utf16_units(half, suffix, code):
+    """131071 ASCII zeros and a suffix, on the classic or the PQ half of basis-retention-ended; the codes are Cedulon 0.23.0's."""
+    import copy
+
+    from cedulon_verify import erasure
+
+    case = copy.deepcopy(next(c for c in ERASURE["cases"] if c["id"] == "basis-retention-ended"))
+    value = "0" * 131071 + suffix
+    if half == "classic":
+        case["evidence"]["receipt"]["coseHex"] = value
+    else:
+        case["evidence"]["pqCoseHex"] = value
+    result = erasure.verify(case["evidence"], ERASURE["keys"]["issuerPins"], ERASURE["policy"])
+    assert (result.ok, result.code) == (False, code)
+
+
 CBOR = json.loads((VECTOR_DIR / "cbor-v1.json").read_text(encoding="utf-8"))
 
 
@@ -128,3 +157,23 @@ def test_cbor_same_result_as_the_reference(case):
     assert (got is None) == ref["ok"], f"cbor/{case['id']}: this decoder {got}, reference {ref}"
     if not ref["ok"]:
         assert got == ref["name"], f"cbor/{case['id']}: this decoder {got}, reference {ref['name']}"
+
+
+@pytest.mark.parametrize(
+    "text,name",
+    [
+        ("0" * 131071 + "\u00e9", "hex-not-hex"),
+        ("0" * 131071 + "\U0001F600", "hex-too-long"),
+        ("\u00e9", "hex-odd"),
+        ("\U0001F600", "hex-not-hex"),
+    ],
+    ids=["131072-units-not-hex", "131073-units-too-long", "one-unit-odd", "two-units-not-hex"],
+)
+def test_hex_half_counts_utf16_units(text, name):
+    """The reference's inner refusals of a hex half, which the public codes merge."""
+    from cedulon_verify.cbor import Refusal
+    from cedulon_verify.erasure import _hex_half
+
+    with pytest.raises(Refusal) as raised:
+        _hex_half(text)
+    assert raised.value.name == name
