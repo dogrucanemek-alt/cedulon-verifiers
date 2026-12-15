@@ -64,7 +64,7 @@ func Verify(record any, issuerPins any, hybridPolicy any) ErasureResult {
 	if !ok {
 		return ErasureResult{Code: "erasure-shape"}
 	}
-	opened, classicBytes, code := readClassic(receipt["coseHex"])
+	opened, classicBytes, code := readClassic(receipt["coseHex"], ctyErasure, "erasure-shape")
 	if code != "" {
 		return ErasureResult{Code: code}
 	}
@@ -78,7 +78,7 @@ func Verify(record any, issuerPins any, hybridPolicy any) ErasureResult {
 	}
 	var signer string
 	for _, pem := range pins {
-		if classicOK(opened, pem) {
+		if classicOK(opened, pem, ctyErasure) {
 			signer = pem
 			break
 		}
@@ -98,14 +98,14 @@ func Verify(record any, issuerPins any, hybridPolicy any) ErasureResult {
 	if !ok {
 		return ErasureResult{Code: "hybrid-policy-invalid"}
 	}
-	if code = pqHalf(classicBytes, opened, pqHex, pairs); code != "" {
+	if code = pqHalf(classicBytes, opened, pqHex, pairs, ctyErasure); code != "" {
 		return ErasureResult{Code: code}
 	}
 	return ErasureResult{OK: true}
 }
 
 func erasureSnapshot(record any) (map[string]any, string, bool) {
-	obj, ok := record.(map[string]any)
+	obj, ok := asMap(record)
 	if !ok {
 		return nil, "", false
 	}
@@ -126,11 +126,11 @@ func erasureSnapshot(record any) (map[string]any, string, bool) {
 		}
 	}
 	pq, _ := obj["pqCoseHex"].(string)
-	receipt, ok := obj["receipt"].(map[string]any)
+	receipt, ok := asMap(obj["receipt"])
 	if !ok || !exactKeys(receipt, "claims", "coseHex", "publicKeyPem", "encoding", "signature") {
 		return nil, "", false
 	}
-	if _, ok := receipt["claims"].(map[string]any); !ok {
+	if _, ok := asMap(receipt["claims"]); !ok {
 		return nil, "", false
 	}
 	for _, name := range []string{"coseHex", "publicKeyPem", "signature"} {
@@ -288,7 +288,7 @@ func claimRows(v any, hashes []string, ordered bool) ([]erasureRow, bool) {
 	}
 	out := make([]erasureRow, len(list))
 	for i, item := range list {
-		row, ok := item.(map[string]any)
+		row, ok := asMap(item)
 		if !ok || !exactKeys(row, "receiptHash", "claims") {
 			return nil, false
 		}
@@ -336,7 +336,7 @@ func finishRows(out []erasureRow, hashes []string, ordered bool) ([]erasureRow, 
 }
 
 func normalizeErasure(value any, ordered bool) *erasureClaims {
-	obj, ok := value.(map[string]any)
+	obj, ok := asMap(value)
 	if !ok || !exactKeys(obj, "receiptHashes", "claims", "erasedAtMs", "basis", "signer") {
 		return nil
 	}
@@ -465,44 +465,75 @@ func valueAt(m Map, key int64) any {
 	return v
 }
 
-func refusalCode(err error) string {
+func refusalCode(err error, shape string) string {
 	if r, ok := err.(Refusal); ok && r == "cbor-too-large" {
 		return "cbor-too-large"
 	}
-	return "erasure-shape"
+	return shape
 }
 
-func readClassic(coseHex any) (*Sign1, []byte, string) {
+func decoderCode(err error, shape string, named bool) string {
+	if named {
+		if r, ok := err.(Refusal); ok {
+			return string(r)
+		}
+	}
+	return refusalCode(err, shape)
+}
+
+// readClassic reads an erasure record's classic half. Its hex length counts
+// UTF-16 code units, as the reference does.
+func readClassic(coseHex any, contentType, shape string) (*Sign1, []byte, string) {
+	return readClassicUnits(coseHex, contentType, shape, false)
+}
+
+// hexHalf reads one hex half of an erasure or dispute record as the reference
+// does: its length in UTF-16 code units against the bound (hex-too-long),
+// then the odd check and the digits.
+func hexHalf(s string) ([]byte, error) {
+	n := utf16Units(s)
+	if n > hexMax {
+		return nil, Refusal("hex-too-long")
+	}
+	return hexBytesUnits(s, n)
+}
+
+func readClassicUnits(coseHex any, contentType, shape string, named bool) (*Sign1, []byte, string) {
 	s, ok := coseHex.(string)
 	if !ok {
-		return nil, nil, "erasure-shape"
+		return nil, nil, shape
 	}
-	if len(s) > hexMax {
+	octets, err := hexHalf(s)
+	if err == Refusal("hex-too-long") {
 		return nil, nil, "cbor-too-large"
 	}
-	octets, err := HexBytes(s)
 	if err != nil {
-		return nil, nil, "erasure-shape"
+		return nil, nil, decoderCode(err, shape, named)
 	}
 	msg, err := ParseSign1(octets)
 	if err != nil {
-		return nil, nil, refusalCode(err)
+		return nil, nil, decoderCode(err, shape, named)
 	}
 	if !headerTypesOK(msg.Header) {
-		return nil, nil, "erasure-shape"
+		if named {
+			return nil, nil, "cose-protected-header"
+		}
+		return nil, nil, shape
 	}
-	if cty, _ := msg.Header.Get(int64(3)); cty != ctyErasure {
-		return nil, nil, "erasure-shape"
+	if contentType != "" {
+		if cty, _ := msg.Header.Get(int64(3)); cty != contentType {
+			return nil, nil, shape
+		}
 	}
 	return msg, octets, ""
 }
 
-func classicOK(msg *Sign1, pem string) bool {
+func classicOK(msg *Sign1, pem, contentType string) bool {
 	alg, _ := msg.Header.Get(int64(1))
 	if alg != int64(-19) {
 		return false
 	}
-	return VerifySign1(msg, pem, ctyErasure)
+	return VerifySign1(msg, pem, contentType)
 }
 
 func issuerOK(v any) bool {
@@ -530,7 +561,7 @@ func rolePairs(value any, kids *[2]map[string]string) ([]pin, bool) {
 	}
 	out := make([]pin, 0, len(list))
 	for _, entry := range list {
-		obj, ok := entry.(map[string]any)
+		obj, ok := asMap(entry)
 		if !ok || !exactKeys(obj, "ed25519Spki", "mlDsa87Spki") {
 			return nil, false
 		}
@@ -557,7 +588,7 @@ func rolePairs(value any, kids *[2]map[string]string) ([]pin, bool) {
 }
 
 func policyPairs(policy any) ([]pin, bool) {
-	obj, ok := policy.(map[string]any)
+	obj, ok := asMap(policy)
 	if !ok || !exactKeys(obj, "mode", "issuerId", "receiptPairs", "checkpointPairs") {
 		return nil, false
 	}
@@ -575,47 +606,54 @@ func policyPairs(policy any) ([]pin, bool) {
 	return receipt, true
 }
 
-func pqHalf(classicBytes []byte, classic *Sign1, pqHex string, pairs []pin) string {
+// pqSuite opens an erasure record's PQ half. Its hex length counts UTF-16
+// code units, as the reference does.
+func pqSuite(classicBytes []byte, classic *Sign1, pqHex string, contentType string) (*Sign1, string) {
+	return pqSuiteUnits(classicBytes, classic, pqHex, contentType)
+}
+
+func pqSuiteUnits(classicBytes []byte, classic *Sign1, pqHex string, contentType string) (*Sign1, string) {
 	if pqHex == "" {
-		return "pq-signature-missing"
+		return nil, "pq-signature-missing"
 	}
-	if len(pqHex) > hexMax {
-		return "pq-signature-bad"
-	}
-	octets, err := HexBytes(pqHex)
+	octets, err := hexHalf(pqHex)
 	if err != nil {
-		return "pq-signature-bad"
+		return nil, "pq-signature-bad"
 	}
 	opened, err := ParseSign1(octets)
 	if err != nil || !headerTypesOK(opened.Header) {
-		return "pq-signature-bad"
+		return nil, "pq-signature-bad"
 	}
 	classicAllowed := map[any]bool{int64(1): true, int64(2): true, int64(3): true, int64(4): true}
 	pqAllowed := map[any]bool{int64(1): true, int64(2): true, int64(3): true, int64(4): true, pairLabel: true}
 	if _, present := opened.Header.Get(pairLabel); !present || !labelsWithin(classic.Header, classicAllowed) || !labelsWithin(opened.Header, pqAllowed) {
-		return "pq-suite-mismatch"
+		return nil, "pq-suite-mismatch"
 	}
 	if a, _ := classic.Header.Get(int64(1)); a != int64(-19) {
-		return "pq-suite-mismatch"
+		return nil, "pq-suite-mismatch"
 	}
 	if a, _ := opened.Header.Get(int64(1)); a != int64(-50) {
-		return "pq-suite-mismatch"
+		return nil, "pq-suite-mismatch"
 	}
-	if c, _ := classic.Header.Get(int64(3)); c != ctyErasure {
-		return "pq-suite-mismatch"
+	if c, _ := classic.Header.Get(int64(3)); c != contentType {
+		return nil, "pq-suite-mismatch"
 	}
-	if c, _ := opened.Header.Get(int64(3)); c != ctyErasure {
-		return "pq-suite-mismatch"
+	if c, _ := opened.Header.Get(int64(3)); c != contentType {
+		return nil, "pq-suite-mismatch"
 	}
 	if !bytes.Equal(opened.Payload, classic.Payload) {
-		return "pq-suite-mismatch"
+		return nil, "pq-suite-mismatch"
 	}
 	digest := sha512.Sum384(classicBytes)
 	want := Encode([]any{int64(1), []any{int64(-19), int64(-50)}, digest[:]})
 	pair, _ := opened.Header.Get(pairLabel)
 	if got, ok := encodeDecoded(pair); !ok || !bytes.Equal(got, want) {
-		return "pq-suite-mismatch"
+		return nil, "pq-suite-mismatch"
 	}
+	return opened, ""
+}
+
+func pqChosen(classic, opened *Sign1, pairs []pin) (pin, string) {
 	ck, _ := classic.Header.Get(int64(4))
 	qk, _ := opened.Header.Get(int64(4))
 	ckb, ok1 := ck.([]byte)
@@ -630,14 +668,38 @@ func pqHalf(classicBytes []byte, classic *Sign1, pqHex string, pairs []pin) stri
 		}
 	}
 	if chosen == nil {
-		return "issuer-key-mismatch"
+		return pin{}, "issuer-key-mismatch"
 	}
 	if len(opened.Signature) != mldsa.MLDSA87SignatureSize {
-		return "pq-signature-bad"
+		return pin{}, "pq-signature-bad"
 	}
-	pub, err := mldsa.NewPublicKey(mldsa.MLDSA87(), chosen.pq[22:])
+	return *chosen, ""
+}
+
+func pqProfile(classicBytes []byte, classic *Sign1, pqHex string, pairs []pin, contentType string) (*Sign1, pin, string) {
+	opened, code := pqSuite(classicBytes, classic, pqHex, contentType)
+	if code != "" {
+		return nil, pin{}, code
+	}
+	chosen, code := pqChosen(classic, opened, pairs)
+	if code != "" {
+		return nil, pin{}, code
+	}
+	return opened, chosen, ""
+}
+
+func pqSignature(opened *Sign1, pqDer []byte) string {
+	pub, err := mldsa.NewPublicKey(mldsa.MLDSA87(), pqDer[22:])
 	if err != nil || mldsa.Verify(pub, sigStructure(opened.Protected, opened.Payload), opened.Signature, nil) != nil {
 		return "pq-signature-bad"
 	}
 	return ""
+}
+
+func pqHalf(classicBytes []byte, classic *Sign1, pqHex string, pairs []pin, contentType string) string {
+	opened, chosen, code := pqProfile(classicBytes, classic, pqHex, pairs, contentType)
+	if code != "" {
+		return code
+	}
+	return pqSignature(opened, chosen.pq)
 }

@@ -19,7 +19,30 @@ public final class Cbor {
   static final long MAX_STRING = 16384;
   static final long MAX_SAFE = (1L << 53) - 1;
 
-  /** A decoded item: Long, Bytes, String, List of items, CborMap, Boolean, or Null. */
+  /** A simple value the strict profile refuses. The holder path admits simple values at least 32. */
+  public static final class Simple {
+    private final int value;
+
+    public Simple(int value) {
+      this.value = value;
+    }
+
+    public int value() {
+      return value;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+      return o instanceof Simple s && s.value == value;
+    }
+
+    @Override
+    public int hashCode() {
+      return value;
+    }
+  }
+
+  /** A decoded item: Long, Bytes, String, List of items, CborMap, Boolean, Null, or Simple. */
   public static final class Null {
     public static final Null INSTANCE = new Null();
 
@@ -74,7 +97,20 @@ public final class Cbor {
       throw new Refusal("cbor-too-large");
     }
     int[] pos = {0};
-    Object v = item(data, pos, 0);
+    Object v = item(data, pos, 0, false);
+    if (pos[0] != data.length) {
+      throw new Refusal("cbor-trailing");
+    }
+    return v;
+  }
+
+  /** Like {@link #decode}, and also accepts a one-byte simple value of 32 or more. */
+  static Object decodeLoose(byte[] data) throws Refusal {
+    if (data.length > MAX_INPUT) {
+      throw new Refusal("cbor-too-large");
+    }
+    int[] pos = {0};
+    Object v = item(data, pos, 0, true);
     if (pos[0] != data.length) {
       throw new Refusal("cbor-trailing");
     }
@@ -108,7 +144,7 @@ public final class Cbor {
     return v;
   }
 
-  private static Object item(byte[] data, int[] pos, int depth) throws Refusal {
+  private static Object item(byte[] data, int[] pos, int depth, boolean loose) throws Refusal {
     if (depth > MAX_DEPTH) {
       throw new Refusal("cbor-too-deep");
     }
@@ -127,6 +163,19 @@ public final class Cbor {
           return Boolean.TRUE;
         case 22:
           return Null.INSTANCE;
+        case 24:
+          if (!loose) {
+            throw new Refusal("cbor-unsupported");
+          }
+          if (pos[0] >= data.length) {
+            throw new Refusal("cbor-eof");
+          }
+          int simple = data[pos[0]] & 0xff;
+          pos[0]++;
+          if (simple < 32) {
+            throw new Refusal("cbor-non-deterministic");
+          }
+          return new Simple(simple);
         default:
           // A float, any other simple value, a reserved value or a break is not in the profile.
           throw new Refusal("cbor-unsupported");
@@ -177,7 +226,7 @@ public final class Cbor {
         }
         List<Object> out = new ArrayList<>();
         for (long i = 0; i < arg; i++) {
-          out.add(item(data, pos, depth + 1));
+          out.add(item(data, pos, depth + 1, loose));
         }
         return out;
       }
@@ -190,7 +239,7 @@ public final class Cbor {
         byte[] previous = null;
         for (long i = 0; i < arg; i++) {
           int start = pos[0];
-          Object k = item(data, pos, depth + 1);
+          Object k = item(data, pos, depth + 1, loose);
           byte[] encoded = Arrays.copyOfRange(data, start, pos[0]);
           if (previous != null) {
             int c = Arrays.compareUnsigned(encoded, previous);
@@ -202,7 +251,7 @@ public final class Cbor {
             }
           }
           previous = encoded;
-          out.add(new Pair(k, item(data, pos, depth + 1)));
+          out.add(new Pair(k, item(data, pos, depth + 1, loose)));
         }
         return new CborMap(out);
       }

@@ -12,10 +12,10 @@
 use crate::cbor::{Cbor, decode, encode};
 use crate::claims::is_hash;
 use crate::cose::{
-    ED25519_SPKI_PREFIX, Sign1, crit_ok, hex_bytes, kid_of, parse_sign1, sig_structure, spki_der,
-    verify_sign1,
+    ED25519_SPKI_PREFIX, Sign1, crit_ok, hex_text, kid_of, parse_sign1, sig_structure, spki_der, verify_sign1,
 };
 use crate::public_value::same_number;
+use base64ct::{Base64, Encoding};
 use ml_dsa::{EncodedSignature, MlDsa87, Signature, VerifyingKey};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256, Sha384};
@@ -25,7 +25,7 @@ use std::collections::{HashMap, HashSet};
 
 const CTY: &str = "application/cedulon-erasure-record";
 const PAIR: &str = "cedulon-pair";
-const HEX_MAX: usize = 131072;
+pub(crate) const HEX_MAX: usize = 131072;
 const MAX_ROWS: usize = 256;
 const MAX_NAMES: usize = 32;
 const PQ_SIG_LEN: usize = 4627;
@@ -358,23 +358,63 @@ fn open_sign1(octets: &[u8]) -> Result<Sign1, &'static str> {
     Ok(msg)
 }
 
-fn read_classic(cose_hex: &Value) -> Result<(Sign1, Vec<u8>), &'static str> {
-    let Some(text) = cose_hex.as_str() else {
-        return Err("erasure-shape");
-    };
-    if text.len() > HEX_MAX {
-        return Err("cbor-too-large");
+pub(crate) struct Classic {
+    pub msg: Sign1,
+    pub octets: Vec<u8>,
+}
+
+/// One hex half of an erasure or dispute record, read as the reference reads
+/// it: its length in UTF-16 code units against the bound (`hex-too-long`),
+/// then the odd check and the digits.
+pub(crate) fn hex_half(text: &str) -> Result<Vec<u8>, &'static str> {
+    if text.encode_utf16().count() > HEX_MAX {
+        return Err("hex-too-long");
     }
-    let octets = hex_bytes(Some(cose_hex)).map_err(|_| "erasure-shape")?;
+    hex_text(text, true)
+}
+
+pub(crate) fn read_classic_for(
+    cose_hex: &Value,
+    content_type: Option<&str>,
+    shape: &'static str,
+    named: bool,
+) -> Result<Classic, &'static str> {
+    let Some(text) = cose_hex.as_str() else {
+        return Err(shape);
+    };
+    let octets = match hex_half(text) {
+        Ok(bytes) => bytes,
+        Err("hex-too-long") => return Err("cbor-too-large"),
+        Err(name) => {
+            return Err(if named || name == "cbor-too-large" {
+                name
+            } else {
+                shape
+            });
+        }
+    };
     let opened = match open_sign1(&octets) {
         Ok(msg) => msg,
-        Err("cbor-too-large") => return Err("cbor-too-large"),
-        Err(_) => return Err("erasure-shape"),
+        Err(name) => {
+            return Err(if named || name == "cbor-too-large" {
+                name
+            } else {
+                shape
+            });
+        }
     };
-    if !is_text(&opened.header, 3, CTY) {
-        return Err("erasure-shape");
+    if let Some(cty) = content_type
+        && !is_text(&opened.header, 3, cty)
+    {
+        return Err(shape);
     }
-    Ok((opened, octets))
+    Ok(Classic { msg: opened, octets })
+}
+
+/// The classic half of an erasure record. Its hex length counts UTF-16 code units, as the reference does.
+fn read_classic(cose_hex: &Value) -> Result<(Sign1, Vec<u8>), &'static str> {
+    let opened = read_classic_for(cose_hex, Some(CTY), "erasure-shape", false)?;
+    Ok((opened.msg, opened.octets))
 }
 
 fn is_int(header: &Cbor, label: i64, want: i64) -> bool {
@@ -385,8 +425,18 @@ fn is_text(header: &Cbor, label: i64, want: &str) -> bool {
     matches!(header.get_int(label), Some(Cbor::Text(s)) if s == want)
 }
 
+pub(crate) fn classic_ok_for(msg: &Sign1, pem: &str, content_type: &str) -> bool {
+    is_int(&msg.header, 1, -19) && verify_sign1(msg, pem, content_type)
+}
+
 fn classic_ok(msg: &Sign1, pem: &str) -> bool {
-    is_int(&msg.header, 1, -19) && verify_sign1(msg, pem, CTY)
+    classic_ok_for(msg, pem, CTY)
+}
+
+pub(crate) fn classic_der_ok(msg: &Sign1, der: &[u8], content_type: &str) -> bool {
+    let body = Base64::encode_string(der);
+    let pem = format!("-----BEGIN PUBLIC KEY-----\n{body}\n-----END PUBLIC KEY-----\n");
+    classic_ok_for(msg, &pem, content_type)
 }
 
 fn issuer_ok(value: &Value) -> bool {
@@ -442,7 +492,7 @@ fn role(value: &Value, kids: &mut [HashMap<[u8; 8], Vec<u8>>; 2]) -> Option<Vec<
     Some(out)
 }
 
-fn policy(value: &Value) -> Option<Vec<(Vec<u8>, Vec<u8>)>> {
+pub(crate) fn policy(value: &Value) -> Option<Vec<(Vec<u8>, Vec<u8>)>> {
     let obj = value.as_object()?;
     if !exact(obj, &["mode", "issuerId", "receiptPairs", "checkpointPairs"]) {
         return None;
@@ -474,31 +524,27 @@ fn labels_ok(header: &Cbor, pq: bool) -> bool {
     !pq || saw
 }
 
-fn pq_half(
+pub(crate) fn pq_suite_for(
     classic_bytes: &[u8],
     classic: &Sign1,
     pq_hex: &str,
-    pairs: &[(Vec<u8>, Vec<u8>)],
-) -> Result<(), &'static str> {
+    content_type: &str,
+) -> Result<Sign1, &'static str> {
     if pq_hex.is_empty() {
         return Err("pq-signature-missing");
     }
-    if pq_hex.len() > HEX_MAX {
-        return Err("pq-signature-bad");
-    }
-    let opened =
-        match hex_bytes(Some(&Value::String(pq_hex.to_string()))).and_then(|octets| open_sign1(&octets)) {
-            Ok(msg) => msg,
-            Err(_) => return Err("pq-signature-bad"),
-        };
+    let opened = match hex_half(pq_hex).and_then(|octets| open_sign1(&octets)) {
+        Ok(msg) => msg,
+        Err(_) => return Err("pq-signature-bad"),
+    };
     if !labels_ok(&classic.header, false) || !labels_ok(&opened.header, true) {
         return Err("pq-suite-mismatch");
     }
     if !is_int(&classic.header, 1, -19) || !is_int(&opened.header, 1, -50) {
         return Err("pq-suite-mismatch");
     }
-    if !is_text(&classic.header, 3, CTY)
-        || !is_text(&opened.header, 3, CTY)
+    if !is_text(&classic.header, 3, content_type)
+        || !is_text(&opened.header, 3, content_type)
         || opened.payload != classic.payload
     {
         return Err("pq-suite-mismatch");
@@ -516,6 +562,14 @@ fn pq_half(
     if encode(pair).as_ref() != encode(&expected).as_ref() {
         return Err("pq-suite-mismatch");
     }
+    Ok(opened)
+}
+
+pub(crate) fn pq_chosen_for(
+    classic: &Sign1,
+    opened: &Sign1,
+    pairs: &[(Vec<u8>, Vec<u8>)],
+) -> Result<(Vec<u8>, Vec<u8>), &'static str> {
     let (ck, qk) = match (classic.header.get_int(4), opened.header.get_int(4)) {
         (Some(Cbor::Bytes(ck)), Some(Cbor::Bytes(qk))) => (ck, qk),
         _ => return Err("issuer-key-mismatch"),
@@ -529,7 +583,11 @@ fn pq_half(
     if opened.signature.len() != PQ_SIG_LEN {
         return Err("pq-signature-bad");
     }
-    let verified = SubjectPublicKeyInfoRef::from_der(&chosen.1)
+    Ok(chosen.clone())
+}
+
+pub(crate) fn pq_signature_for(opened: &Sign1, pq_der: &[u8]) -> Result<(), &'static str> {
+    let verified = SubjectPublicKeyInfoRef::from_der(pq_der)
         .ok()
         .and_then(|spki| VerifyingKey::<MlDsa87>::try_from(spki).ok())
         .is_some_and(|key| {
@@ -541,4 +599,30 @@ fn pq_half(
                 })
         });
     if verified { Ok(()) } else { Err("pq-signature-bad") }
+}
+
+fn pq_half(
+    classic_bytes: &[u8],
+    classic: &Sign1,
+    pq_hex: &str,
+    pairs: &[(Vec<u8>, Vec<u8>)],
+) -> Result<(), &'static str> {
+    let opened = pq_suite_for(classic_bytes, classic, pq_hex, CTY)?;
+    let chosen = pq_chosen_for(classic, &opened, pairs)?;
+    pq_signature_for(&opened, &chosen.1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::hex_half;
+
+    /// The reference's inner refusals of a hex half, which the public codes merge.
+    #[test]
+    fn hex_half_counts_utf16_units() {
+        let long = "0".repeat(131071);
+        assert_eq!(hex_half(&format!("{long}\u{e9}")), Err("hex-not-hex"));
+        assert_eq!(hex_half(&format!("{long}\u{1f600}")), Err("hex-too-long"));
+        assert_eq!(hex_half("\u{e9}"), Err("hex-odd"));
+        assert_eq!(hex_half("\u{1f600}"), Err("hex-not-hex"));
+    }
 }

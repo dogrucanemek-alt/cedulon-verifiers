@@ -4,7 +4,8 @@
   "type": "module",
   "description": "Generates the shared verifier vectors and records the reference implementation's verdict for each.",
   "scripts": {
-    "generate": "node generate-receipts.mjs && node generate-checkpoints.mjs && node generate-hybrid.mjs && node generate-cbor.mjs && node generate-erasure.mjs && node write-sha256sums.mjs",
+    "generate": "node generate-receipts.mjs && node generate-checkpoints.mjs && node generate-hybrid.mjs && node generate-cbor.mjs && node generate-erasure.mjs && node generate-dispute.mjs && node generate-sealed.mjs && node write-sha256sums.mjs",
+    "pretest": "npm ci --prefix sealed-0230 --no-audit --no-fund",
     "test": "node --test check-vectors.test.mjs"
   },
   "dependencies": {

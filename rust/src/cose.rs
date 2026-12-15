@@ -19,13 +19,10 @@ pub struct Sign1 {
     pub signature: Vec<u8>,
 }
 
-/// Reads the lowercase hex an object travels as.
-pub fn hex_bytes(v: Option<&serde_json::Value>) -> Result<Vec<u8>, Refusal> {
-    let s = match v {
-        Some(serde_json::Value::String(s)) => s,
-        _ => return Err("hex-not-hex"),
-    };
-    if s.len() % 2 == 1 {
+/// The odd check counts bytes. Dispute passes `utf16` so the count is UTF-16 code units.
+pub(crate) fn hex_text(s: &str, utf16: bool) -> Result<Vec<u8>, Refusal> {
+    let n = if utf16 { s.encode_utf16().count() } else { s.len() };
+    if n % 2 == 1 {
         return Err("hex-odd");
     }
     for c in s.chars() {
@@ -36,6 +33,15 @@ pub fn hex_bytes(v: Option<&serde_json::Value>) -> Result<Vec<u8>, Refusal> {
         }
     }
     hex::decode(s).map_err(|_| "hex-not-hex")
+}
+
+/// Reads the lowercase hex an object travels as. The odd check counts bytes.
+pub fn hex_bytes(v: Option<&serde_json::Value>) -> Result<Vec<u8>, Refusal> {
+    let s = match v {
+        Some(serde_json::Value::String(s)) => s,
+        _ => return Err("hex-not-hex"),
+    };
+    hex_text(s, false)
 }
 
 /// Decodes the COSE_Sign1 structure without judging the protected header's contents.

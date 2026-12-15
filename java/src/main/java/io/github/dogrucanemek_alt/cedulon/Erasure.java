@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.TextNode;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -38,7 +39,7 @@ public final class Erasure {
 
   private static final String CTY = "application/cedulon-erasure-record";
   private static final String PAIR = "cedulon-pair";
-  private static final int HEX_MAX = 131072;
+  static final int HEX_MAX = 131072;
   private static final int MAX_ROWS = 256;
   private static final int MAX_NAMES = 32;
   private static final int PQ_SIG_LEN = 4627;
@@ -176,7 +177,7 @@ public final class Erasure {
     return new Snap(receipt, pq);
   }
 
-  private static boolean isOne(JsonNode value) {
+  static boolean isOne(JsonNode value) {
     return value != null && value.isNumber() && PublicValue.sameNumber(value, 1L);
   }
 
@@ -213,7 +214,7 @@ public final class Erasure {
     return out;
   }
 
-  private static Long asUint(JsonNode value) {
+  static Long asUint(JsonNode value) {
     if (value == null || !value.isNumber()) {
       return null;
     }
@@ -468,21 +469,45 @@ public final class Erasure {
   }
 
   private static Cose.Sign1 readClassic(JsonNode coseHex) throws Refusal {
+    return readClassic(coseHex, CTY, "erasure-shape", false);
+  }
+
+  /**
+   * Opens a classic COSE_Sign1. {@code contentType} null skips the content-type comparison. When
+   * {@code named} is false, a decoder refusal other than {@code cbor-too-large} becomes {@code
+   * shape}. The length is {@link String#length()}, UTF-16 code units.
+   */
+  static Cose.Sign1 readClassic(JsonNode coseHex, String contentType, String shape, boolean named) throws Refusal {
     if (coseHex == null || !coseHex.isTextual()) {
-      throw new Refusal("erasure-shape");
+      throw new Refusal(shape);
     }
     if (coseHex.textValue().length() > HEX_MAX) {
       throw new Refusal("cbor-too-large");
     }
-    Cose.Sign1 msg = open(Cose.hexBytes(coseHex));
-    if (!CTY.equals(msg.header().get(3L))) {
-      throw new Refusal("erasure-shape");
+    Cose.Sign1 msg;
+    try {
+      msg = open(Cose.hexBytes(coseHex));
+    } catch (Refusal refusal) {
+      throw new Refusal(named || "cbor-too-large".equals(refusal.getMessage()) ? refusal.getMessage() : shape);
+    }
+    if (contentType != null && !contentType.equals(msg.header().get(3L))) {
+      throw new Refusal(shape);
     }
     return msg;
   }
 
+  static boolean classicOk(Cose.Sign1 msg, String pem, String contentType) {
+    return Long.valueOf(-19L).equals(msg.header().get(1L)) && Cose.verifySign1(msg, pem, contentType);
+  }
+
   private static boolean classicOk(Cose.Sign1 msg, String pem) {
-    return Long.valueOf(-19L).equals(msg.header().get(1L)) && Cose.verifySign1(msg, pem, CTY);
+    return classicOk(msg, pem, CTY);
+  }
+
+  static boolean classicDerOk(Cose.Sign1 msg, byte[] der, String contentType) {
+    String body = Base64.getEncoder().encodeToString(der);
+    String pem = "-----BEGIN PUBLIC KEY-----\n" + body + "\n-----END PUBLIC KEY-----\n";
+    return classicOk(msg, pem, contentType);
   }
 
   private static boolean issuerOk(JsonNode value) {
@@ -538,7 +563,7 @@ public final class Erasure {
     return out;
   }
 
-  private static List<byte[][]> policy(JsonNode policy) {
+  static List<byte[][]> policy(JsonNode policy) {
     if (!exact(policy, "mode", "issuerId", "receiptPairs", "checkpointPairs")) {
       return null;
     }
@@ -573,37 +598,52 @@ public final class Erasure {
   }
 
   private static String pq(byte[] classicBytes, Cose.Sign1 classic, String pqHex, List<byte[][]> pairs) {
+    try {
+      Cose.Sign1 opened = pqSuite(classicBytes, classic, pqHex, CTY);
+      byte[][] chosen = pqChosen(classic, opened, pairs);
+      pqSignature(opened, chosen[1]);
+      return null;
+    } catch (Refusal refusal) {
+      return refusal.getMessage();
+    }
+  }
+
+  static Cose.Sign1 pqSuite(byte[] classicBytes, Cose.Sign1 classic, String pqHex, String contentType) throws Refusal {
     if (pqHex.isEmpty()) {
-      return "pq-signature-missing";
+      throw new Refusal("pq-signature-missing");
     }
     if (pqHex.length() > HEX_MAX) {
-      return "pq-signature-bad";
+      throw new Refusal("pq-signature-bad");
     }
     Cose.Sign1 opened;
     try {
       opened = open(Cose.hexBytes(TextNode.valueOf(pqHex)));
     } catch (Refusal refusal) {
-      return "pq-signature-bad";
+      throw new Refusal("pq-signature-bad");
     }
     if (!labelsOk(classic.header(), false) || !labelsOk(opened.header(), true)) {
-      return "pq-suite-mismatch";
+      throw new Refusal("pq-suite-mismatch");
     }
     if (!Long.valueOf(-19L).equals(classic.header().get(1L)) || !Long.valueOf(-50L).equals(opened.header().get(1L))) {
-      return "pq-suite-mismatch";
+      throw new Refusal("pq-suite-mismatch");
     }
-    if (!CTY.equals(classic.header().get(3L))
-        || !CTY.equals(opened.header().get(3L))
+    if (!contentType.equals(classic.header().get(3L))
+        || !contentType.equals(opened.header().get(3L))
         || !Arrays.equals(opened.payload(), classic.payload())) {
-      return "pq-suite-mismatch";
+      throw new Refusal("pq-suite-mismatch");
     }
     byte[] digest = Cose.digest("SHA-384", classicBytes);
     byte[] want = Cbor.encode(List.of(1L, List.of(-19L, -50L), new Cbor.Bytes(digest)));
     byte[] got = Cbor.encode(opened.header().get(PAIR));
     if (want == null || got == null || !Arrays.equals(got, want)) {
-      return "pq-suite-mismatch";
+      throw new Refusal("pq-suite-mismatch");
     }
+    return opened;
+  }
+
+  static byte[][] pqChosen(Cose.Sign1 classic, Cose.Sign1 opened, List<byte[][]> pairs) throws Refusal {
     if (!(classic.header().get(4L) instanceof Cbor.Bytes ck) || !(opened.header().get(4L) instanceof Cbor.Bytes qk)) {
-      return "issuer-key-mismatch";
+      throw new Refusal("issuer-key-mismatch");
     }
     byte[][] chosen = null;
     for (byte[][] pair : pairs) {
@@ -613,25 +653,29 @@ public final class Erasure {
       }
     }
     if (chosen == null) {
-      return "issuer-key-mismatch";
+      throw new Refusal("issuer-key-mismatch");
     }
     if (opened.signature().length != PQ_SIG_LEN) {
-      return "pq-signature-bad";
+      throw new Refusal("pq-signature-bad");
     }
+    return chosen;
+  }
+
+  static void pqSignature(Cose.Sign1 opened, byte[] pqDer) throws Refusal {
     try {
       MLDSAPublicKeyParameters pub = new MLDSAPublicKeyParameters(
-          MLDSAParameters.ml_dsa_87,
-          Arrays.copyOfRange(chosen[1], PublicValue.MLDSA87_PREFIX.length, chosen[1].length));
+          MLDSAParameters.ml_dsa_87, Arrays.copyOfRange(pqDer, PublicValue.MLDSA87_PREFIX.length, pqDer.length));
       MLDSASigner signer = new MLDSASigner();
       signer.init(false, pub);
       byte[] tbs = Cose.sigStructure(opened.protectedBytes(), opened.payload());
       signer.update(tbs, 0, tbs.length);
       if (!signer.verifySignature(opened.signature())) {
-        return "pq-signature-bad";
+        throw new Refusal("pq-signature-bad");
       }
+    } catch (Refusal refusal) {
+      throw refusal;
     } catch (RuntimeException e) {
-      return "pq-signature-bad";
+      throw new Refusal("pq-signature-bad");
     }
-    return null;
   }
 }

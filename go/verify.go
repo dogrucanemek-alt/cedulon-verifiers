@@ -20,7 +20,7 @@ func reason(err error) string {
 
 // VerifyReceipt verifies a presented Spend Receipt (a JSON object) under the pinned issuer key.
 func VerifyReceipt(presented any, pinPem string) Result {
-	p, ok := presented.(map[string]any)
+	p, ok := asMap(presented)
 	if !ok {
 		return Result{Reason: "presented-object-malformed"}
 	}
@@ -50,7 +50,7 @@ func VerifyReceipt(presented any, pinPem string) Result {
 
 // VerifyCheckpoint verifies a presented epoch checkpoint under the pinned issuer key. It does not read `encoding`.
 func VerifyCheckpoint(presented any, pinPem string) Result {
-	p, ok := presented.(map[string]any)
+	p, ok := asMap(presented)
 	if !ok {
 		return Result{Reason: "presented-object-malformed"}
 	}

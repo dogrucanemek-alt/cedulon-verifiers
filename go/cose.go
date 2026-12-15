@@ -7,6 +7,7 @@ import (
 	"crypto/x509"
 	"encoding/hex"
 	"errors"
+	"unicode/utf16"
 )
 
 const (
@@ -23,13 +24,13 @@ type Sign1 struct {
 	Signature []byte
 }
 
-// HexBytes reads the lowercase hex an object travels as.
-func HexBytes(v any) ([]byte, error) {
-	s, ok := v.(string)
-	if !ok {
-		return nil, Refusal("hex-not-hex")
-	}
-	if len(s)%2 == 1 {
+// utf16Units is the UTF-16 length of s. Receipts keep byte length.
+func utf16Units(s string) int {
+	return len(utf16.Encode([]rune(s)))
+}
+
+func hexBytesUnits(s string, n int) ([]byte, error) {
+	if n%2 == 1 {
 		return nil, Refusal("hex-odd")
 	}
 	for _, c := range s {
@@ -42,6 +43,15 @@ func HexBytes(v any) ([]byte, error) {
 		}
 	}
 	return hex.DecodeString(s)
+}
+
+// HexBytes reads the lowercase hex an object travels as. The odd check counts bytes.
+func HexBytes(v any) ([]byte, error) {
+	s, ok := v.(string)
+	if !ok {
+		return nil, Refusal("hex-not-hex")
+	}
+	return hexBytesUnits(s, len(s))
 }
 
 // ParseSign1 decodes the COSE_Sign1 structure without judging the protected header's contents.
@@ -153,6 +163,30 @@ func kidOf(der []byte) []byte {
 
 func sigStructure(protected, payload []byte) []byte {
 	return Encode([]any{"Signature1", protected, []byte{}, payload})
+}
+
+// VerifySign1DER checks the content type, the kid against the SPKI, and the Ed25519 signature.
+func VerifySign1DER(msg *Sign1, der []byte, contentType string) bool {
+	if cty, _ := msg.Header.Get(int64(3)); cty != contentType {
+		return false
+	}
+	if !canonicalSPKI(der, false) {
+		return false
+	}
+	parsed, err := x509.ParsePKIXPublicKey(der)
+	if err != nil {
+		return false
+	}
+	pub, ok := parsed.(ed25519.PublicKey)
+	if !ok {
+		return false
+	}
+	kid, _ := msg.Header.Get(int64(4))
+	kb, ok := kid.([]byte)
+	if !ok || !bytes.Equal(kb, kidOf(der)) {
+		return false
+	}
+	return ed25519.Verify(pub, sigStructure(msg.Protected, msg.Payload), msg.Signature)
 }
 
 // VerifySign1 checks the content type, the kid against the pin, and the Ed25519 signature.

@@ -3,9 +3,12 @@
 pub mod cbor;
 pub mod claims;
 pub mod cose;
+pub mod dispute;
 pub mod erasure;
 pub mod hybrid;
+pub mod hybrid_records;
 pub mod public_value;
+pub mod sealed;
 
 use claims::{Claims, decode_checkpoint_claims, decode_receipt_claims, same_claims};
 use cose::{CTY_CHECKPOINT, CTY_RECEIPT, hex_bytes, object_hash, parse_classic, verify_sign1};

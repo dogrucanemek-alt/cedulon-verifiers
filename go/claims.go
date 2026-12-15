@@ -160,8 +160,13 @@ func SameJSON(presented, decoded any) bool {
 	case int64:
 		p, ok := presented.(json.Number)
 		return ok && sameNumber(p, d)
+	case *ord:
+		if d == nil {
+			return false
+		}
+		return SameJSON(presented, d.m)
 	case map[string]any:
-		p, ok := presented.(map[string]any)
+		p, ok := asMap(presented)
 		if !ok || len(p) != len(d) {
 			return false
 		}

@@ -29,6 +29,8 @@ if not result.ok:
     print("refused:", result.code)
 ```
 
+`cedulon_verify.hybrid_records.verify_hybrid_record` checks one case of `vectors/hybrid-records-v1.json`. The kind is `dispute-opening`, `recipient-retention`, `rail-extract`, `effect-extract`, `manifest`, `decision-record`, `inclusion`, `countersign`, `blinded-holder` or `dispute`. Pass the evidence, the caller and a map of pin name to `{"ed25519SpkiPem", "mlDsa87SpkiPem"}`. A dispute sets `report` (`ok`, `guarantee`, `refused` when set, `findings`, `warnings`). Every other kind sets `ok`, and on a refusal `code` and `detail`, including an empty detail.
+
 Parse the presented file with `loads`. The `json` module's default stops an integer at 4300 digits, and a file the drafts admit can hold a longer one; it also accepts `NaN` and `Infinity`, which are not JSON, and `loads` refuses them. Before parsing, apply the file rules of pq-hybrid-01: one JSON text, at most 262144 bytes, UTF-8 without a byte order mark, and values nested at most 64 levels deep.
 
 The package is tested against the shared vectors in [cedulon-verifiers](https://github.com/dogrucanemek-alt/cedulon-verifiers), where the Go, Rust and Java verifiers run the same cases.
