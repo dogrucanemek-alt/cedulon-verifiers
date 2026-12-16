@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"testing"
 )
 
@@ -263,6 +264,11 @@ func sign1Octets(protected, payload, signature []byte) []byte {
 // section 7.1 test 1 for Ed25519, 0x01 repeated for ML-DSA-87.
 func resealed(t *testing.T, file, object map[string]any, plaintext []byte) map[string]any {
 	t.Helper()
+	return resealedUnder(t, file, object, plaintext, sealedHex(t, file["record"].(map[string]any)["disclosureRecordHash"]))
+}
+
+func resealedUnder(t *testing.T, file, object map[string]any, plaintext, recordHash []byte) map[string]any {
+	t.Helper()
 	edSeed, _ := hex.DecodeString("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
 	edKey := ed25519.NewKeyFromSeed(edSeed)
 	pqKey, err := mldsa.NewPrivateKey(mldsa.MLDSA87(), bytes.Repeat([]byte{1}, 32))
@@ -311,7 +317,6 @@ func resealed(t *testing.T, file, object map[string]any, plaintext []byte) map[s
 	if err != nil {
 		t.Fatal(err)
 	}
-	recordHash := sealedHex(t, file["record"].(map[string]any)["disclosureRecordHash"])
 	ciphertext, err := sender.Seal(Encode([]any{"Encrypt0", parsed.protected, recordHash}), plaintext)
 	if err != nil {
 		t.Fatal(err)
@@ -523,4 +528,292 @@ func TestSealedV2(t *testing.T) {
 	if seen != 6 {
 		t.Fatalf("cases: %d", seen)
 	}
+}
+
+func encodeCbor(v any) []byte {
+	switch x := v.(type) {
+	case cborSimple:
+		return []byte{0xf8, byte(x)}
+	case Map:
+		type pair struct{ key, val []byte }
+		items := make([]pair, len(x))
+		for i, p := range x {
+			items[i] = pair{encodeCbor(p.Key), encodeCbor(p.Value)}
+		}
+		sort.Slice(items, func(i, j int) bool { return bytes.Compare(items[i].key, items[j].key) < 0 })
+		out := head(5, uint64(len(items)))
+		for _, item := range items {
+			out = append(out, item.key...)
+			out = append(out, item.val...)
+		}
+		return out
+	case []any:
+		out := head(4, uint64(len(x)))
+		for _, e := range x {
+			out = append(out, encodeCbor(e)...)
+		}
+		return out
+	default:
+		return Encode(v)
+	}
+}
+
+func openSealedGroup(t *testing.T, file, group map[string]any, sealed []any) SealedResult {
+	t.Helper()
+	return OpenSealedDisclosure(
+		group["opening"], group["disclosure"], file["policy"], sealedPins(file), group["heldReceiptHashes"],
+		sealedHex(t, group["kemStatementHash"]), sealedFileKey(t, file), sealed,
+	)
+}
+
+// paddedTriple writes {-71011: [presentation, detached, holder], -71012: pad}.
+func paddedTriple(presentation, detached, holder []byte) []byte {
+	out := []byte{0xa2}
+	out = append(out, Encode(labelPresented)...)
+	out = append(out, 0x83)
+	out = append(out, Encode(presentation)...)
+	out = append(out, Encode(detached)...)
+	out = append(out, Encode(holder)...)
+	out = append(out, Encode(labelPad)...)
+	n := unpaddedLens([]int{len(presentation), len(detached), len(holder)})
+	return append(out, Encode(make([]byte, padLen(n)))...)
+}
+
+func detachedHalf(t *testing.T, key *mldsa.PrivateKey, protected, payload []byte) []byte {
+	t.Helper()
+	sig, err := key.SignDeterministic(sigStructure(protected, payload), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := append([]byte{0x84}, Encode(protected)...)
+	out = append(out, 0xa0, 0xf6)
+	return append(out, Encode(sig)...)
+}
+
+func editedHeader(t *testing.T, protected []byte, edit func(Map) Map) []byte {
+	t.Helper()
+	decoded, err := Decode(protected)
+	if err != nil {
+		t.Fatal(err)
+	}
+	header, ok := decoded.(Map)
+	if !ok {
+		t.Fatal("protected header")
+	}
+	return encodeCbor(edit(append(Map(nil), header...)))
+}
+
+func setHeader(header Map, key, value any) Map {
+	for i, p := range header {
+		if p.Key == key {
+			header[i].Value = value
+			return header
+		}
+	}
+	return append(header, Pair{Key: key, Value: value})
+}
+
+type compactFixture struct {
+	file, group, object                    map[string]any
+	presentation, detached, holder, issued []byte
+	protected, payload                     []byte
+	issuer                                 pin
+	key                                    *mldsa.PrivateKey
+	otherIssued                            []byte
+}
+
+func loadCompact(t *testing.T) compactFixture {
+	t.Helper()
+	file := loadSealedNamed(t, "sealed-v2.json")
+	var fx compactFixture
+	fx.file = file
+	for _, item := range file["groups"].([]any) {
+		group := item.(map[string]any)
+		for _, caseItem := range group["cases"].([]any) {
+			one := caseItem.(map[string]any)
+			expected := one["expected"].(map[string]any)
+			if expected["verdict"] != "opened" {
+				continue
+			}
+			raw := sealedHex(t, expected["plaintexts"].([]any)[0])
+			decoded, err := Decode(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			parts, _ := decoded.(Map).Get(labelPresented)
+			list := parts.([]any)
+			if len(list) == 3 && fx.presentation == nil {
+				fx.group = group
+				fx.object = one["sealed"].([]any)[0].(map[string]any)
+				fx.presentation = list[0].([]byte)
+				fx.detached = list[1].([]byte)
+				fx.holder = list[2].([]byte)
+				if !bytes.Equal(paddedTriple(fx.presentation, fx.detached, fx.holder), raw) {
+					t.Fatal("paddedTriple does not rebuild the compact plaintext")
+				}
+			}
+			if len(list) == 2 && fx.otherIssued == nil {
+				issued, code := issuedOctets(list[0].([]byte))
+				if code != "" {
+					t.Fatal(code)
+				}
+				fx.otherIssued = issued
+			}
+		}
+	}
+	if fx.presentation == nil || fx.otherIssued == nil {
+		t.Fatal("compact triple or the other issued receipt is missing")
+	}
+	disclosed, code := verifyDisclosure(fx.group["disclosure"], fx.group["opening"], file["policy"], sealedPins(file), fx.group["heldReceiptHashes"])
+	if code != "" {
+		t.Fatal(code)
+	}
+	fx.issuer = disclosed.pair
+	issued, code := issuedOctets(fx.presentation)
+	if code != "" {
+		t.Fatal(code)
+	}
+	fx.issued = issued
+	top, err := Decode(fx.detached)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fx.protected = top.([]any)[0].([]byte)
+	msg, err := ParseSign1(issued)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fx.payload = msg.Payload
+	pqKey, err := mldsa.NewPrivateKey(mldsa.MLDSA87(), bytes.Repeat([]byte{1}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.HasSuffix(fx.issuer.pq, pqKey.PublicKey().Bytes()) {
+		t.Fatal("the seed is not the ML-DSA-87 key the test pins")
+	}
+	fx.key = pqKey
+	return fx
+}
+
+func openEditedHalf(t *testing.T, fx compactFixture, protected, payload []byte) SealedResult {
+	t.Helper()
+	plain := paddedTriple(fx.presentation, detachedHalf(t, fx.key, protected, payload), fx.holder)
+	recordHash := sealedHex(t, fx.group["record"].(map[string]any)["disclosureRecordHash"])
+	object := resealedUnder(t, fx.file, fx.object, plain, recordHash)
+	return openSealedGroup(t, fx.file, fx.group, []any{object})
+}
+
+func wantRefusal(t *testing.T, got SealedResult, code string) {
+	t.Helper()
+	if got.OK || got.Code != code || got.Plaintexts != nil {
+		t.Fatalf("ok %v code %q plaintexts %d, want %s", got.OK, got.Code, len(got.Plaintexts), code)
+	}
+}
+
+// The restored issuer half is signed by the ML-DSA-87 key this test pins.
+// A header or pair fault is refused with the code that verifyHybridHolder's
+// issuance path returns: pq-suite-mismatch from profileProblem, and
+// issuer-key-mismatch when the kid is another key's. The detail profileProblem
+// names is pq-alg, content-type, protected-label, or pair-digest.
+func TestRestoredIssuerHalfHeader(t *testing.T) {
+	fx := loadCompact(t)
+	if bytes.Equal(fx.issued, fx.otherIssued) {
+		t.Fatal("the other receipt is the compact receipt")
+	}
+
+	t.Run("signed header", func(t *testing.T) {
+		got := openEditedHalf(t, fx, fx.protected, fx.payload)
+		if !got.OK || got.Code != "" {
+			t.Fatalf("ok %v code %s", got.OK, got.Code)
+		}
+	})
+
+	t.Run("wrong alg", func(t *testing.T) {
+		protected := editedHeader(t, fx.protected, func(header Map) Map {
+			return setHeader(header, int64(1), int64(-49))
+		})
+		wantRefusal(t, openEditedHalf(t, fx, protected, fx.payload), "pq-suite-mismatch")
+	})
+
+	t.Run("wrong content type", func(t *testing.T) {
+		protected := editedHeader(t, fx.protected, func(header Map) Map {
+			return setHeader(header, int64(3), "application/kb+cwt")
+		})
+		wantRefusal(t, openEditedHalf(t, fx, protected, fx.payload), "pq-suite-mismatch")
+	})
+
+	t.Run("kid of another key", func(t *testing.T) {
+		other, err := mldsa.NewPrivateKey(mldsa.MLDSA87(), bytes.Repeat([]byte{2}, 32))
+		if err != nil {
+			t.Fatal(err)
+		}
+		der := append(append([]byte{}, mldsa87Prefix...), other.PublicKey().Bytes()...)
+		kid := kidOf(der)
+		if bytes.Equal(kid, kidOf(fx.issuer.pq)) {
+			t.Fatal("the other key has the pinned kid")
+		}
+		protected := editedHeader(t, fx.protected, func(header Map) Map {
+			return setHeader(header, int64(4), kid)
+		})
+		wantRefusal(t, openEditedHalf(t, fx, protected, fx.payload), "issuer-key-mismatch")
+	})
+
+	t.Run("extra protected label", func(t *testing.T) {
+		protected := editedHeader(t, fx.protected, func(header Map) Map {
+			return setHeader(header, int64(7), int64(1))
+		})
+		wantRefusal(t, openEditedHalf(t, fx, protected, fx.payload), "pq-suite-mismatch")
+	})
+
+	t.Run("bound to another issued receipt", func(t *testing.T) {
+		digest := sha512.Sum384(fx.otherIssued)
+		protected := editedHeader(t, fx.protected, func(header Map) Map {
+			value, ok := header.Get(pairLabel)
+			if !ok {
+				t.Fatal("pair")
+			}
+			arr := append([]any(nil), value.([]any)...)
+			arr[2] = digest[:]
+			return setHeader(header, pairLabel, arr)
+		})
+		wantRefusal(t, openEditedHalf(t, fx, protected, fx.payload), "pq-suite-mismatch")
+	})
+
+	// The signature covers the changed payload and still verifies. The pair
+	// label still names the original issued receipt, so the pair check
+	// refuses it (detail pair-digest, code pq-suite-mismatch).
+	t.Run("signature over a changed issued payload", func(t *testing.T) {
+		claims, err := decodeLoose(fx.payload)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rewritten, ok := claims.(Map)
+		if !ok {
+			t.Fatal("claims")
+		}
+		rewritten = append(Map(nil), rewritten...)
+		found := false
+		for i, p := range rewritten {
+			if p.Key == int64(-70012) && p.Value == "settled" {
+				rewritten[i].Value = "aborted"
+				found = true
+			}
+		}
+		if !found {
+			t.Fatal("outcome")
+		}
+		payload := encodeCbor(rewritten)
+		if bytes.Equal(payload, fx.payload) {
+			t.Fatal("the issued payload did not change")
+		}
+		msg, err := ParseSign1(fx.issued)
+		if err != nil {
+			t.Fatal(err)
+		}
+		issued := sign1Octets(msg.Protected, payload, msg.Signature)
+		detached := detachedHalf(t, fx.key, fx.protected, payload)
+		if code := verifyCompactTriple(fx.presentation, detached, fx.holder, issued, fx.issuer); code != "pq-suite-mismatch" {
+			t.Fatalf("code %q, want pq-suite-mismatch", code)
+		}
+	})
 }
