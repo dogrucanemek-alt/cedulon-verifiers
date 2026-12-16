@@ -51,7 +51,14 @@ type SealedResult struct {
 // names, and each listed receipt must have its object. Each object is opened
 // in its own HPKE context, and the presentation inside must carry the receipt
 // the object names: the SHA-256 of the issued SD-CWT is that receipt hash.
-// The presentation's signatures, key binding and claims are not verified.
+// A two-element plaintext is checked for a present PQ half and that hash, and
+// not for the presentation's signatures or claims. One whose issued payload
+// names claim -71101 is refused as pq-signature-missing. A three-element
+// plaintext is the compact triple [presentation, detachedIssuerHalf,
+// holderPqHalf]. The issuer half's null payload is restored from that issued
+// SD-CWT, and its ML-DSA-87 signature is checked under the issuer key
+// verification selected. The holder half is checked under the ML-DSA-87 key
+// claim -71101 of the issued payload names.
 func OpenSealedDisclosure(opening, disclosure, policy, pins, held any, kemStatementHash, recipientPrivateKey []byte, sealed []any) SealedResult {
 	disclosed, code := verifyDisclosure(disclosure, opening, policy, pins, held)
 	if code != "" {
@@ -101,7 +108,7 @@ func OpenSealedDisclosure(opening, disclosure, policy, pins, held any, kemStatem
 		if !listed[receipt] || named[receipt] != 1 {
 			return SealedResult{Code: "disclosure-receipt-set"}
 		}
-		pt, code := openEncrypt0(object, recordHash, recipientPrivateKey)
+		pt, code := openEncrypt0(object, recordHash, recipientPrivateKey, disclosed.pair)
 		if code != "" {
 			return SealedResult{Code: code}
 		}
@@ -178,7 +185,8 @@ type encrypt0 struct {
 
 // openEncrypt0 opens one parsed object whose values match the record, then
 // checks that the presentation inside is the receipt its header names.
-func openEncrypt0(parsed encrypt0, recordHash, privateKey []byte) ([]byte, string) {
+// A compact triple is checked after that hash.
+func openEncrypt0(parsed encrypt0, recordHash, privateKey []byte, issuer pin) ([]byte, string) {
 	// RFC 9052 Enc_structure, context "Encrypt0". The external_aad is the
 	// disclosure record hash. A new recipient starts at sequence zero, so
 	// this object's ciphertext is not the next seal of another object.
@@ -195,76 +203,184 @@ func openEncrypt0(parsed encrypt0, recordHash, privateKey []byte) ([]byte, strin
 	if err != nil {
 		return nil, "disclosure-open-failed"
 	}
-	presentation, code := sealedPresentation(pt)
+	plain, code := sealedPresentation(pt)
 	if code != "" {
 		return nil, code
 	}
-	issued, code := issuedOctets(presentation)
+	issued, code := issuedOctets(plain.presentation)
 	if code != "" {
 		return nil, code
 	}
 	if digest := sha256.Sum256(issued); !bytes.Equal(digest[:], parsed.receipt) {
 		return nil, "disclosure-receipt-set"
 	}
+	if plain.triple {
+		if code = verifyCompactTriple(plain.presentation, plain.detached, plain.holder, issued, issuer); code != "" {
+			return nil, code
+		}
+	} else if issuedNamesHolderKey(issued) {
+		return nil, "pq-signature-missing"
+	}
 	return pt, ""
 }
 
-// sealedPresentation reads the padded plaintext {-71011: [presentation,
-// pqHalf], -71012: pad}: the pad is the smallest run of zero octets that,
-// with its own head, brings the map to a multiple of 1024 octets.
-func sealedPresentation(octets []byte) ([]byte, string) {
+// sealedPlain is one opened plaintext. A compact triple sets triple and
+// carries the detached issuer half and the holder half.
+type sealedPlain struct {
+	presentation []byte
+	detached     []byte
+	holder       []byte
+	triple       bool
+}
+
+// sealedPresentation reads the padded plaintext {-71011: parts, -71012: pad}.
+// parts is [presentation, pqHalf] or the compact triple [presentation,
+// detachedIssuerHalf, holderPqHalf]. The pad is the smallest run of zero
+// octets that, with its own head, brings the map to a multiple of 1024
+// octets, computed from the stored lengths.
+func sealedPresentation(octets []byte) (sealedPlain, string) {
 	if len(octets) > plaintextMax {
-		return nil, "disclosure-too-large"
+		return sealedPlain{}, "disclosure-too-large"
 	}
 	value, err := Decode(octets)
 	if err != nil {
-		return nil, "disclosure-encoding"
+		return sealedPlain{}, "disclosure-encoding"
 	}
 	m, ok := value.(Map)
 	if !ok {
-		return nil, "disclosure-encoding"
+		return sealedPlain{}, "disclosure-encoding"
 	}
 	for _, p := range m {
 		if p.Key != labelPresented && p.Key != labelPad {
-			return nil, "disclosure-padding"
+			return sealedPlain{}, "disclosure-padding"
 		}
 	}
 	parts, hasParts := m.Get(labelPresented)
 	padValue, hasPad := m.Get(labelPad)
 	if !hasParts || !hasPad {
-		return nil, "disclosure-padding"
+		return sealedPlain{}, "disclosure-padding"
 	}
-	pair, ok := parts.([]any)
-	if !ok || len(pair) == 0 || len(pair) > 2 {
-		return nil, "disclosure-encoding"
+	list, ok := parts.([]any)
+	if !ok || len(list) == 0 || len(list) > 3 {
+		return sealedPlain{}, "disclosure-encoding"
 	}
-	presentation, ok := pair[0].([]byte)
-	if !ok {
-		return nil, "disclosure-encoding"
+	elems := make([][]byte, len(list))
+	for i, item := range list {
+		b, ok := item.([]byte)
+		if !ok {
+			return sealedPlain{}, "disclosure-encoding"
+		}
+		elems[i] = b
 	}
-	if len(pair) < 2 {
-		return nil, "pq-signature-missing"
-	}
-	pqHalf, ok := pair[1].([]byte)
-	if !ok {
-		return nil, "disclosure-encoding"
-	}
-	if len(pqHalf) == 0 {
-		return nil, "pq-signature-missing"
+	if len(elems) == 1 || (len(elems) == 2 && len(elems[1]) == 0) || (len(elems) == 3 && len(elems[2]) == 0) {
+		return sealedPlain{}, "pq-signature-missing"
 	}
 	pad, ok := padValue.([]byte)
 	if !ok {
-		return nil, "disclosure-encoding"
+		return sealedPlain{}, "disclosure-encoding"
 	}
-	if len(octets)%padBlock != 0 || len(pad) != padLen(unpaddedLen(len(presentation), len(pqHalf))) {
-		return nil, "disclosure-padding"
+	lengths := make([]int, len(elems))
+	for i, elem := range elems {
+		lengths[i] = len(elem)
+	}
+	if len(octets)%padBlock != 0 || len(pad) != padLen(unpaddedLens(lengths)) {
+		return sealedPlain{}, "disclosure-padding"
 	}
 	for _, octet := range pad {
 		if octet != 0 {
-			return nil, "disclosure-padding"
+			return sealedPlain{}, "disclosure-padding"
 		}
 	}
-	return presentation, ""
+	out := sealedPlain{presentation: elems[0]}
+	if len(elems) == 3 {
+		out.triple = true
+		out.detached = elems[1]
+		out.holder = elems[2]
+	}
+	return out, ""
+}
+
+// verifyCompactTriple checks the restored issuer half under the issuer key
+// and the holder half under the key claim -71101 names.
+func verifyCompactTriple(presentation, detached, holder, issued []byte, issuer pin) string {
+	protected, payload, signature, code := restoreIssuerHalf(detached, issued)
+	if code != "" {
+		return code
+	}
+	if !pqVerify(issuer.pq, sigStructure(protected, payload), signature) {
+		return "pq-signature-bad"
+	}
+	rawKey, code := holderKeyFromIssued(issued)
+	if code != "" {
+		return code
+	}
+	if verdict := verifyHolderHalf(presentation, hex.EncodeToString(holder), rawKey); !verdict.OK {
+		return verdict.Code
+	}
+	return ""
+}
+
+// restoreIssuerHalf reads a detached issuer half whose payload is the CBOR
+// simple null and returns its protected header, the issued payload, and the
+// signature. Any other payload is disclosure-encoding.
+func restoreIssuerHalf(detached, issued []byte) ([]byte, []byte, []byte, string) {
+	top, err := Decode(detached)
+	if err != nil {
+		return nil, nil, nil, "disclosure-encoding"
+	}
+	arr, ok := top.([]any)
+	if !ok || len(arr) != 4 {
+		return nil, nil, nil, "disclosure-encoding"
+	}
+	protected, okP := arr[0].([]byte)
+	unprotected, okU := arr[1].(Map)
+	signature, okS := arr[3].([]byte)
+	if !okP || !okU || len(unprotected) != 0 || !okS || len(signature) == 0 || arr[2] != nil {
+		return nil, nil, nil, "disclosure-encoding"
+	}
+	msg, err := ParseSign1(issued)
+	if err != nil || len(msg.Payload) == 0 {
+		return nil, nil, nil, "disclosure-encoding"
+	}
+	return protected, msg.Payload, signature, ""
+}
+
+func issuedClaims(issued []byte) (Map, bool) {
+	msg, err := ParseSign1(issued)
+	if err != nil {
+		return nil, false
+	}
+	decoded, err := decodeLoose(msg.Payload)
+	claims, ok := decoded.(Map)
+	if err != nil || !ok {
+		return nil, false
+	}
+	return claims, true
+}
+
+func issuedNamesHolderKey(issued []byte) bool {
+	claims, ok := issuedClaims(issued)
+	if !ok {
+		return false
+	}
+	_, present := claims.Get(int64(-71101))
+	return present
+}
+
+func holderKeyFromIssued(issued []byte) ([]byte, string) {
+	claims, ok := issuedClaims(issued)
+	if !ok {
+		return nil, "disclosure-encoding"
+	}
+	confirmation, present := claims.Get(int64(-71101))
+	if !present {
+		return nil, "pq-signature-missing"
+	}
+	raw, ok := holderRaw(confirmation)
+	if !ok {
+		return nil, "pq-suite-mismatch"
+	}
+	return raw, ""
 }
 
 // headLen is the octet length of a CBOR head for argument n.
@@ -282,10 +398,20 @@ func headLen(n int) int {
 	return 9
 }
 
-// unpaddedLen is the plaintext map without the pad: the map head, two
-// five-octet keys, the array head, and the two byte strings.
+// unpaddedLen is the two-element plaintext map without the pad.
 func unpaddedLen(presentation, pqHalf int) int {
-	return 1 + 5 + 1 + headLen(presentation) + presentation + headLen(pqHalf) + pqHalf + 5
+	return unpaddedLens([]int{presentation, pqHalf})
+}
+
+// unpaddedLens is the plaintext map without the pad: the map head, two
+// five-octet keys, the array head, and one byte string for each stored length.
+// The array head is one octet; the forms read here hold two or three elements.
+func unpaddedLens(lengths []int) int {
+	n := 1 + 5 + 1 + 5
+	for _, length := range lengths {
+		n += headLen(length) + length
+	}
+	return n
 }
 
 // padLen is the smallest pad that brings unpadded octets, with the pad's own

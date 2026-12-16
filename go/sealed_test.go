@@ -15,9 +15,9 @@ import (
 	"testing"
 )
 
-func loadSealedFile(t *testing.T) map[string]any {
+func loadSealedNamed(t *testing.T, name string) map[string]any {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "vectors", "sealed-v1.json"))
+	raw, err := os.ReadFile(filepath.Join("..", "vectors", name))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,6 +28,11 @@ func loadSealedFile(t *testing.T) map[string]any {
 		t.Fatal(err)
 	}
 	return file
+}
+
+func loadSealedFile(t *testing.T) map[string]any {
+	t.Helper()
+	return loadSealedNamed(t, "sealed-v1.json")
 }
 
 func sealedHex(t *testing.T, v any) []byte {
@@ -466,5 +471,56 @@ func TestSealedUnreadablePresentation(t *testing.T) {
 		if got.OK || got.Code != "missing-kbt" || got.Plaintexts != nil {
 			t.Fatalf("%s: ok %v code %q plaintexts %d", name, got.OK, got.Code, len(got.Plaintexts))
 		}
+	}
+}
+
+// TestSealedV2 opens each group of sealed-v2.json under that group's record.
+// An opened case matches the receipt hashes and the plaintext octets.
+func TestSealedV2(t *testing.T) {
+	file := loadSealedNamed(t, "sealed-v2.json")
+	pins := sealedPins(file)
+	key := sealedHex(t, file["recipient"].(map[string]any)["privateKey"])
+	groups := file["groups"].([]any)
+	seen := 0
+	for _, item := range groups {
+		group := item.(map[string]any)
+		statement := sealedHex(t, group["kemStatementHash"])
+		for _, caseItem := range group["cases"].([]any) {
+			one := caseItem.(map[string]any)
+			id := one["id"].(string)
+			seen++
+			got := OpenSealedDisclosure(
+				group["opening"], group["disclosure"], file["policy"], pins, group["heldReceiptHashes"],
+				statement, key, one["sealed"].([]any),
+			)
+			expected := one["expected"].(map[string]any)
+			verdict, _ := expected["verdict"].(string)
+			wantCode, _ := expected["code"].(string)
+			if verdict == "opened" {
+				if !got.OK || got.Code != "" {
+					t.Fatalf("%s: ok %v code %s", id, got.OK, got.Code)
+				}
+				receipts := expected["receipts"].([]any)
+				plaintexts := expected["plaintexts"].([]any)
+				if len(got.ReceiptHashes) != len(receipts) || len(got.Plaintexts) != len(plaintexts) {
+					t.Fatalf("%s: receipts %d plaintexts %d", id, len(got.ReceiptHashes), len(got.Plaintexts))
+				}
+				for i := range got.Plaintexts {
+					if got.ReceiptHashes[i] != receipts[i].(map[string]any)["receiptHash"] {
+						t.Fatalf("%s: plaintext %d is not receipt %d", id, i, i)
+					}
+					if hex.EncodeToString(got.Plaintexts[i]) != plaintexts[i] {
+						t.Fatalf("%s: plaintext %d differs", id, i)
+					}
+				}
+				continue
+			}
+			if got.OK || got.Code != wantCode {
+				t.Fatalf("%s: ok %v code %s, want %s", id, got.OK, got.Code, wantCode)
+			}
+		}
+	}
+	if seen != 6 {
+		t.Fatalf("cases: %d", seen)
 	}
 }
