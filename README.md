@@ -30,8 +30,6 @@ There are four verifiers:
 
 The README in each verifier's folder shows how to call it.
 
-The erasure record check is in this repository and not yet in the published packages above.
-
 ## Shared vectors
 
 `vectors/` holds 735 verification cases (155 receipts, 133 checkpoints, 211 hybrid-signed receipts, 75 erasure records, 45 dispute cases and 116 hybrid records) and 102 decoder cases in `cbor-v1.json`. The receipt, checkpoint and hybrid scripts generate their cases using `@cedulon/receipts`, `@cedulon/checkpoint` and `@cedulon/cose` at 0.21.1 and record the reference implementation's verdict for each case: accept or refuse. For a refused hybrid case they also record the reference's code and detail, for a refused decoder case the name the reference decoder gives, and for an accepted receipt the grammar findings the reference's claim checks give (`malformed-amount` and the malformed hash findings). The Python and Go verifiers report those findings and are compared on them; the Rust and Java verifiers do not report findings.
