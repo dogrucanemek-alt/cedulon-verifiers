@@ -6,7 +6,7 @@ An independent verifier for Cedulon spend receipts, epoch checkpoints and hybrid
 <dependency>
   <groupId>io.github.dogrucanemek-alt</groupId>
   <artifactId>cedulon-verify</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
