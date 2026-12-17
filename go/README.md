@@ -47,6 +47,6 @@ result := cedulon.Verify(record, issuerPins, hybridPolicy)
 
 Decode the presented file with `UseNumber()`: without it, a number too large for a `float64` is an error, and a file the drafts admit can hold one. Check that only whitespace follows the first value. Before decoding, apply the file rules of pq-hybrid-01: one JSON text, at most 262144 bytes, UTF-8 without a byte order mark, and values nested at most 64 levels deep. Treat a file that does not decode as refused.
 
-The package is tested against the shared vectors in [cedulon-verifiers](https://github.com/dogrucanemek-alt/cedulon-verifiers), where the Python, Rust and Java verifiers run the same cases.
+The package is tested against the shared vectors in [cedulon-verifiers](https://github.com/dogrucanemek-alt/cedulon-verifiers), where the Python, Rust and Java verifiers run the same cases; the Python verifier does not open sealed disclosures, so the sealed vectors run in Go, Rust and Java.
 
 License: Apache-2.0.
