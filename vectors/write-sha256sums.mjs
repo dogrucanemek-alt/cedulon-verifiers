@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const names = readdirSync(dir)
-  .filter((name) => name.endsWith("-v1.json"))
+  .filter((name) => name.endsWith("-v1.json") || name === "sealed-v2.json")
   .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 let text = "";
 for (const name of names) {

@@ -4,9 +4,9 @@
   "type": "module",
   "description": "Generates the shared verifier vectors and records the reference implementation's verdict for each.",
   "scripts": {
-    "generate": "node generate-receipts.mjs && node generate-checkpoints.mjs && node generate-hybrid.mjs && node generate-cbor.mjs && node generate-erasure.mjs && node generate-dispute.mjs && node generate-sealed.mjs && node write-sha256sums.mjs",
-    "pretest": "npm ci --prefix sealed-0230 --no-audit --no-fund",
-    "test": "node --test check-vectors.test.mjs"
+    "generate": "node generate-receipts.mjs && node generate-checkpoints.mjs && node generate-hybrid.mjs && node generate-cbor.mjs && node generate-erasure.mjs && node generate-dispute.mjs && node generate-sealed.mjs && node generate-sealed-v2.mjs && node write-sha256sums.mjs",
+    "pretest": "npm ci --prefix sealed-0230 --no-audit --no-fund && npm ci --prefix sealed-0250 --no-audit --no-fund",
+    "test": "node --test --test-concurrency=4 check-vectors.test.mjs"
   },
   "dependencies": {
     "@cedulon/checkpoint": "0.21.1",

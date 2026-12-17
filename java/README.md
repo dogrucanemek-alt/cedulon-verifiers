@@ -6,7 +6,7 @@ An independent verifier for Cedulon spend receipts, epoch checkpoints and hybrid
 <dependency>
   <groupId>io.github.dogrucanemek-alt</groupId>
   <artifactId>cedulon-verify</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
@@ -34,7 +34,7 @@ if (!result.ok()) {
 }
 ```
 
-`Sealed.open` opens the sealed objects of a disclosure record. Verify the record first with `Dispute.verifyDisclosureWithPair`: only a successful verification returns the `Dispute.VerifiedRecord` it takes, so the objects are opened against the recipient, record hash, receipt hashes and pair the record signs. The objects may come in any order: each is matched to the receipt its protected `receiptHash` names, and `receiptHashes` and `plaintexts` follow the order of the record's receipt hashes. Each object is its own HPKE context, opened with Bouncy Castle 1.87 (MLKEM1024-P384, HKDF-SHA384, AES-256-GCM). Pass the verified record, the hybrid policy, the KEM statement hash in lowercase hex, the 32-octet recipient private key and the sealed objects as a JSON array.
+`Sealed.open` opens the sealed objects of a disclosure record. Verify the record first with `Dispute.verifyDisclosureWithPair`: only a successful verification returns the `Dispute.VerifiedRecord` it takes, so the objects are opened against the recipient, record hash, receipt hashes and pair the record signs. The objects may come in any order: each is matched to the receipt its protected `receiptHash` names, and `receiptHashes` and `plaintexts` follow the order of the record's receipt hashes. Each object is its own HPKE context, opened with Bouncy Castle 1.87 (MLKEM1024-P384, HKDF-SHA384, AES-256-GCM). A plaintext is `[presentation, pqHalf]` or the compact triple `[presentation, detachedIssuerHalf, holderPqHalf]`. Both forms run one issuer check: the issued header's profile and key lookup, the Ed25519 signature, and the ML-DSA-87 half's header, pair binding and signature. The compact form restores the issuer half's null payload from the issued SD-CWT and checks the holder half under the ML-DSA-87 key claim -71101 names. A two-element plaintext whose issued payload names that claim is `pq-signature-missing`. In the compact triple, an issuer half whose payload is not null is `disclosure-encoding`. Pass the verified record, the hybrid policy, the KEM statement hash in lowercase hex, the 32-octet recipient private key and the sealed objects as a JSON array.
 
 ```java
 import io.github.dogrucanemek_alt.cedulon.Dispute;
@@ -53,6 +53,6 @@ if (disclosed.ok()) {
 
 Parse the presented file with `Verifier.jsonMapper()`. Jackson's default `ObjectMapper` stops a number at 1000 digits and a member name at 50000 characters or bytes, depending on the input, and a file the drafts admit can hold longer ones. Before parsing, apply the file rules of pq-hybrid-01: one JSON text, at most 262144 bytes, UTF-8 without a byte order mark, and values nested at most 64 levels deep. Treat a file that does not parse as refused.
 
-The library is tested against the shared vectors in [cedulon-verifiers](https://github.com/dogrucanemek-alt/cedulon-verifiers), where the Python, Go and Rust verifiers run the same cases.
+The library is tested against the shared vectors in [cedulon-verifiers](https://github.com/dogrucanemek-alt/cedulon-verifiers), where the Python, Go and Rust verifiers run the same cases; the Python verifier does not open sealed disclosures, so the sealed vectors run in Go, Rust and Java.
 
 License: Apache-2.0.

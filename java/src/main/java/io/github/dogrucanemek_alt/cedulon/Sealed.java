@@ -30,14 +30,17 @@ import org.bouncycastle.crypto.hpke.HPKEContext;
  * protected header {@code {1: -65601, 4: kid, -71001: kemStatementHash, -71002: receiptHash}}. HPKE
  * runs in Base mode with MLKEM1024-P384, HKDF-SHA384 and AES-256-GCM and an empty {@code info}; its
  * {@code aad} is the Enc_structure {@code ["Encrypt0", protected, recordHash]}. The plaintext is the
- * map {@code {-71011: [presentation, pqHalf], -71012: pad}}, padded with zero octets to a multiple
- * of 1024 octets.
+ * map {@code {-71011: parts, -71012: pad}}. {@code parts} is {@code [presentation, pqHalf]} or the
+ * compact triple {@code [presentation, detachedIssuerHalf, holderPqHalf]}, padded with zero octets
+ * to a multiple of 1024.
  *
  * <p>Every envelope is verified, and every object parsed, before any value is compared. Then each
- * object is opened on an HPKE context of its own. The presentation inside is read only far enough
- * to name its receipt: SHA-256 of the issued SD-CWT that its key binding token carries in header
- * 13, with an empty unprotected header. Its signatures, its key binding and the claims it discloses
- * are not verified here.
+ * object is opened on an HPKE context of its own. The presentation must carry the receipt the object
+ * names: SHA-256 of the issued SD-CWT in header 13 of its key binding token. Both plaintext forms
+ * then run one issuer check: the issued header's profile and key lookup, the Ed25519 signature, and
+ * the ML-DSA-87 half's header, pair binding and signature. The compact form restores the issuer
+ * half's null payload from that issued SD-CWT and checks the holder half under the ML-DSA-87 key
+ * claim -71101 names. The presentation's other signatures and claims are not checked.
  */
 public final class Sealed {
   private Sealed() {}
@@ -147,9 +150,7 @@ public final class Sealed {
         throw new Refusal("disclosure-receipt-set");
       }
       byte[] plaintext = hpkeOpen(object, recordHash, privateKey);
-      if (!object.receiptHash.equals(receiptOf(presentation(plaintext)))) {
-        throw new Refusal("disclosure-receipt-set");
-      }
+      acceptOpened(plaintext, object.receiptHash, record.ed25519Spki(), record.mlDsa87Spki());
       opened.put(object.receiptHash, plaintext);
     }
     List<byte[]> plaintexts = new ArrayList<>();
@@ -376,12 +377,19 @@ public final class Sealed {
     }
   }
 
+  /** One opened plaintext. A two-element form carries the PQ half. A compact triple sets {@code triple}. */
+  private record Plain(byte[] presentation, byte[] second, byte[] third, boolean triple) {}
+
+  private record Restored(byte[] protectedBytes, byte[] payload, byte[] signature) {}
+
   /**
-   * The presentation of one padded plaintext. A key other than the two, a missing key, a total that
-   * is not a multiple of 1024, or a pad other than the smallest one of zero octets is {@code
-   * disclosure-padding}.
+   * The padded plaintext {@code {-71011: parts, -71012: pad}}. {@code parts} is {@code [presentation,
+   * pqHalf]} or the compact triple {@code [presentation, detachedIssuerHalf, holderPqHalf]}. A key
+   * other than the two, a missing key, a total that is not a multiple of 1024, or a pad other than
+   * the smallest one of zero octets is {@code disclosure-padding}. The pad is computed from the
+   * stored lengths.
    */
-  private static byte[] presentation(byte[] plaintext) throws Refusal {
+  private static Plain sealedPresentation(byte[] plaintext) throws Refusal {
     if (plaintext.length > PLAINTEXT_MAX) {
       throw new Refusal("disclosure-too-large");
     }
@@ -402,28 +410,30 @@ public final class Sealed {
     if (!map.has(LABEL_PRESENTATION) || !map.has(LABEL_PAD)) {
       throw new Refusal("disclosure-padding");
     }
-    if (!(map.get(LABEL_PRESENTATION) instanceof List<?> parts) || parts.isEmpty() || parts.size() > 2) {
+    if (!(map.get(LABEL_PRESENTATION) instanceof List<?> parts) || parts.isEmpty() || parts.size() > 3) {
       throw new Refusal("disclosure-encoding");
     }
-    if (!(parts.get(0) instanceof Cbor.Bytes presentation)) {
-      throw new Refusal("disclosure-encoding");
+    byte[][] elems = new byte[parts.size()][];
+    for (int i = 0; i < parts.size(); i++) {
+      if (!(parts.get(i) instanceof Cbor.Bytes item)) {
+        throw new Refusal("disclosure-encoding");
+      }
+      elems[i] = item.value();
     }
-    if (parts.size() < 2) {
-      throw new Refusal("pq-signature-missing");
-    }
-    if (!(parts.get(1) instanceof Cbor.Bytes pqHalf)) {
-      throw new Refusal("disclosure-encoding");
-    }
-    if (pqHalf.value().length == 0) {
+    boolean holderAbsent = elems.length == 1
+        || (elems.length == 2 && elems[1].length == 0)
+        || (elems.length == 3 && elems[2].length == 0);
+    if (holderAbsent) {
       throw new Refusal("pq-signature-missing");
     }
     if (!(map.get(LABEL_PAD) instanceof Cbor.Bytes pad)) {
       throw new Refusal("disclosure-encoding");
     }
-    if (plaintext.length % PAD_BLOCK != 0) {
-      throw new Refusal("disclosure-padding");
+    int[] lengths = new int[elems.length];
+    for (int i = 0; i < elems.length; i++) {
+      lengths[i] = elems[i].length;
     }
-    if (pad.value().length != padLength(unpadded(presentation.value().length, pqHalf.value().length))) {
+    if (plaintext.length % PAD_BLOCK != 0 || pad.value().length != padLength(unpaddedLens(lengths))) {
       throw new Refusal("disclosure-padding");
     }
     for (byte octet : pad.value()) {
@@ -431,7 +441,10 @@ public final class Sealed {
         throw new Refusal("disclosure-padding");
       }
     }
-    return presentation.value();
+    if (elems.length == 3) {
+      return new Plain(elems[0], elems[1], elems[2], true);
+    }
+    return new Plain(elems[0], elems[1], null, false);
   }
 
   private static int headLength(long n) {
@@ -447,9 +460,17 @@ public final class Sealed {
     return n < 0x100000000L ? 5 : 9;
   }
 
-  /** The map head, the two five-octet keys, the array head and both strings: all but the pad bstr. */
-  private static long unpadded(int presentation, int pqHalf) {
-    return 1 + 5 + 1 + headLength(presentation) + presentation + headLength(pqHalf) + pqHalf + 5;
+  /**
+   * The plaintext map without the pad: the map head, two five-octet keys, the array head, and one
+   * byte string for each stored length. The array head is one octet; the forms read here hold two
+   * or three elements.
+   */
+  private static long unpaddedLens(int[] lengths) {
+    long n = 1 + 5 + 1 + 5;
+    for (int length : lengths) {
+      n += headLength(length) + length;
+    }
+    return n;
   }
 
   /** The smallest pad whose bstr brings {@code unpadded} octets to a multiple of 1024. */
@@ -466,12 +487,31 @@ public final class Sealed {
     return -1;
   }
 
+  /** {@code {-71011: parts, -71012: pad}} with the smallest pad, for a two- or three-element form. */
+  static byte[] paddedPlaintext(byte[]... parts) {
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    out.write(0xa2);
+    out.writeBytes(Cbor.encode(LABEL_PRESENTATION));
+    out.write(0x80 | parts.length);
+    for (byte[] part : parts) {
+      out.writeBytes(Cbor.encode(new Cbor.Bytes(part)));
+    }
+    out.writeBytes(Cbor.encode(LABEL_PAD));
+    int[] lengths = new int[parts.length];
+    for (int i = 0; i < parts.length; i++) {
+      lengths[i] = parts[i].length;
+    }
+    byte[] pad = new byte[(int) padLength(unpaddedLens(lengths))];
+    out.writeBytes(Cbor.encode(new Cbor.Bytes(pad)));
+    return out.toByteArray();
+  }
+
   /**
-   * The receipt a presentation names: SHA-256 of the issued SD-CWT in header 13 of its key binding
-   * token, with an empty unprotected header. A presentation that is not a key binding token
-   * carrying an issued SD-CWT is {@code missing-kbt}.
+   * The issued SD-CWT a presentation carries in header 13 of its key binding token, with the empty
+   * unprotected header it was issued with. A presentation that is not that token is {@code
+   * missing-kbt}.
    */
-  private static String receiptOf(byte[] presentation) throws Refusal {
+  static byte[] issuedOctets(byte[] presentation) throws Refusal {
     Refusal missing = new Refusal("missing-kbt");
     try {
       if (!(Cbor.decode(presentation) instanceof List<?> kbt)
@@ -497,9 +537,143 @@ public final class Sealed {
       out.write(0xa0);
       out.writeBytes(Cbor.encode(payload));
       out.writeBytes(Cbor.encode(signature));
-      return Cose.objectHash(out.toByteArray());
+      return out.toByteArray();
     } catch (Refusal refusal) {
       throw missing;
     }
+  }
+
+  /** The receipt hash, then the issuer check for this plaintext's form. */
+  private static void acceptOpened(byte[] plaintext, String receiptHash, byte[] issuerEd, byte[] issuerPq) throws Refusal {
+    Plain plain = sealedPresentation(plaintext);
+    byte[] issued = issuedOctets(plain.presentation);
+    if (!receiptHash.equals(Cose.objectHash(issued))) {
+      throw new Refusal("disclosure-receipt-set");
+    }
+    String code = plain.triple
+        ? verifyCompactTriple(plain.presentation, plain.second, plain.third, issued, issuerEd, issuerPq)
+        : verifyTwoElement(plain.second, issued, issuerEd, issuerPq);
+    if (!code.isEmpty()) {
+      throw new Refusal(code);
+    }
+  }
+
+  /**
+   * Opens one envelope the way {@link #open} opens an object, without asking the disclosure record
+   * whether it lists the receipt. A changed issued SD-CWT is not one of the record's receipts, so
+   * {@link #open} would refuse it as {@code disclosure-receipt-set} before the issuer check.
+   */
+  static String openOne(Dispute.VerifiedRecord record, JsonNode policy, byte[] privateKey, JsonNode object) {
+    try {
+      byte[] payload = envelope(object, Erasure.policy(policy), record);
+      Parsed parsed = parse(payload);
+      byte[] plaintext = hpkeOpen(parsed, HEX.parseHex(record.recordHash()), privateKey);
+      acceptOpened(plaintext, parsed.receiptHash, record.ed25519Spki(), record.mlDsa87Spki());
+      return "";
+    } catch (Refusal refusal) {
+      return refusal.getMessage();
+    }
+  }
+
+  /**
+   * The compact triple. The issuer half's null payload is restored from the issued SD-CWT, then
+   * {@link HybridRecords#verifyIssuedHalves} runs, then the holder half under the key claim -71101
+   * names.
+   */
+  static String verifyCompactTriple(
+      byte[] presentation, byte[] detached, byte[] holder, byte[] issued, byte[] issuerEd, byte[] issuerPq) {
+    Restored restored;
+    try {
+      restored = restoreIssuerHalf(detached, issued);
+    } catch (Refusal refusal) {
+      return refusal.getMessage();
+    }
+    Cose.Sign1 half;
+    try {
+      half = restoredHalf(restored);
+    } catch (Refusal refusal) {
+      return refusal.getMessage();
+    }
+    String code = HybridRecords.verifyIssuedHalves(issued, half, issuerEd, issuerPq);
+    if (!code.isEmpty()) {
+      return code;
+    }
+    byte[] rawKey;
+    try {
+      rawKey = HybridRecords.holderKeyFromIssued(issued);
+    } catch (Refusal refusal) {
+      return refusal.getMessage();
+    }
+    return HybridRecords.checkHolderHalf(presentation, holder, rawKey);
+  }
+
+  /**
+   * The two-element form. The issuer check is {@link HybridRecords#verifyIssuedHalves}. A payload
+   * that names claim -71101 has no holder half here, so it is {@code pq-signature-missing}. An
+   * unreadable PQ half is {@code pq-signature-bad}.
+   */
+  private static String verifyTwoElement(byte[] pqHalf, byte[] issued, byte[] issuerEd, byte[] issuerPq) {
+    Cose.Sign1 half;
+    try {
+      half = Cose.parseSign1(pqHalf);
+    } catch (Refusal refusal) {
+      return "pq-signature-bad";
+    }
+    String code = HybridRecords.verifyIssuedHalves(issued, half, issuerEd, issuerPq);
+    if (!code.isEmpty()) {
+      return code;
+    }
+    if (HybridRecords.issuedNamesHolderKey(issued)) {
+      return "pq-signature-missing";
+    }
+    return "";
+  }
+
+  /**
+   * A detached issuer half whose payload is the CBOR null. Any other payload is {@code
+   * disclosure-encoding}. The payload returned here is the issued SD-CWT's.
+   */
+  private static Restored restoreIssuerHalf(byte[] detached, byte[] issued) throws Refusal {
+    Object top;
+    try {
+      top = Cbor.decode(detached);
+    } catch (Refusal refusal) {
+      throw new Refusal("disclosure-encoding");
+    }
+    if (!(top instanceof List<?> arr) || arr.size() != 4) {
+      throw new Refusal("disclosure-encoding");
+    }
+    if (!(arr.get(0) instanceof Cbor.Bytes protectedBytes)
+        || !(arr.get(1) instanceof Cbor.CborMap unprotected)
+        || !unprotected.pairs().isEmpty()
+        || !(arr.get(2) instanceof Cbor.Null)
+        || !(arr.get(3) instanceof Cbor.Bytes signature)
+        || signature.value().length == 0) {
+      throw new Refusal("disclosure-encoding");
+    }
+    Cose.Sign1 msg;
+    try {
+      msg = Cose.parseSign1(issued);
+    } catch (Refusal refusal) {
+      throw new Refusal("disclosure-encoding");
+    }
+    if (msg.payload().length == 0) {
+      throw new Refusal("disclosure-encoding");
+    }
+    return new Restored(protectedBytes.value(), msg.payload(), signature.value());
+  }
+
+  /** The issuer half with its payload restored. An unreadable protected header is {@code pq-signature-bad}. */
+  private static Cose.Sign1 restoredHalf(Restored restored) throws Refusal {
+    Object decoded;
+    try {
+      decoded = Cbor.decode(restored.protectedBytes);
+    } catch (Refusal refusal) {
+      throw new Refusal("pq-signature-bad");
+    }
+    if (!(decoded instanceof Cbor.CborMap header)) {
+      throw new Refusal("pq-signature-bad");
+    }
+    return new Cose.Sign1(restored.protectedBytes, header, restored.payload, restored.signature);
   }
 }

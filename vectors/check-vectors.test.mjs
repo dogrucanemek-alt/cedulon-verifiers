@@ -11,7 +11,7 @@ const PUBLISHED = ["@cedulon/cose", "@cedulon/core", "@cedulon/receipts"];
 
 function vectorNames() {
   return readdirSync(dir)
-    .filter((name) => name.endsWith("-v1.json"))
+    .filter((name) => name.endsWith("-v1.json") || name === "sealed-v2.json")
     .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
@@ -455,6 +455,30 @@ const SEALED_PACKAGES = {
   hpke: "1.1.10",
 };
 const SEALED_SIGNATURES_NOTE = "HPKE encapsulation, SD-CWT salts, the key binding token cti and ML-DSA-87 signing are randomized, so regenerating changes those bytes and not the case ids, verdicts, codes, opened claims or plaintext lengths";
+const SEALED_V2_PACKAGES = {
+  "@cedulon/audit": "0.25.0",
+  "@cedulon/checkpoint": "0.25.0",
+  "@cedulon/core": "0.25.0",
+  "@cedulon/cose": "0.25.0",
+  "@cedulon/disclosure-hpke": "0.25.0",
+  "@cedulon/effect-extract": "0.25.0",
+  "@cedulon/manifest": "0.25.0",
+  "@cedulon/receipts": "0.25.0",
+  "@cedulon/x402-adapter": "0.25.0",
+  hpke: "1.1.10",
+};
+const SEALED_V2_CASES = {
+  holder: [
+    ["compact", null],
+    ["two-element", "pq-signature-missing"],
+    ["holder-changed", "pq-signature-bad"],
+    ["holder-foreign", "pq-suite-mismatch"],
+    ["issuer-payload", "disclosure-encoding"],
+  ],
+  classic: [
+    ["classic", null],
+  ],
+};
 const SEALED_CASES = [
   ["positive", null],
   ["neg-pq-absent", "pq-signature-missing"],
@@ -688,6 +712,113 @@ test("a sealed object whose header names its place but whose presentation is the
   positive.expected.plaintexts[0] = positive.expected.plaintexts[1];
   positive.expected.receipts[0].claims = positive.expected.receipts[1].claims;
   assert.deepEqual(await openSealed(file), [`sealed[0] presents ${order[1]}, not record.receiptHashes[0]`]);
+});
+
+function readSealedV2() {
+  return JSON.parse(readFileSync(path.join(dir, "sealed-v2.json"), "utf8"));
+}
+
+/**
+ * Why a sealed-v2 reference block is not exactly the locked 0.25.0 packages
+ * and the randomization note, or null.
+ */
+export function sealedV2ReferenceProblem(ref) {
+  if (!isObject(ref)) return "reference block is not an object";
+  if (!sameKeys(ref, ["packages", "signatures"])) return "reference members are not packages and signatures";
+  if (ref.signatures !== SEALED_SIGNATURES_NOTE) return "reference signatures note differs";
+  const names = Object.keys(SEALED_V2_PACKAGES);
+  if (!isObject(ref.packages) || !sameKeys(ref.packages, names)) return "reference packages are not the locked ten";
+  for (const name of names) {
+    const pin = ref.packages[name];
+    if (!isObject(pin) || !sameKeys(pin, ["integrity", "version"])) return `${name} pin members are not version and integrity`;
+    if (pin.version !== SEALED_V2_PACKAGES[name]) return `${name} version is not ${SEALED_V2_PACKAGES[name]}`;
+    if (typeof pin.integrity !== "string" || !/^sha512-[A-Za-z0-9+/]+={0,2}$/.test(pin.integrity)) return `${name} integrity is not sha512`;
+  }
+  return null;
+}
+
+test("sealed-v2.json is the generator's JSON form", () => {
+  const text = readFileSync(path.join(dir, "sealed-v2.json"), "utf8");
+  assert.equal(text, JSON.stringify(JSON.parse(text), null, 2) + "\n");
+});
+
+test("sealed-v2 reference names every package of the sealed-0250 lockfile", () => {
+  const file = readSealedV2();
+  const lock = JSON.parse(readFileSync(path.join(dir, "sealed-0250", "package-lock.json"), "utf8"));
+  assert.equal(file.format, "cedulon-verifier-vectors/sealed/2");
+  assert.equal(sealedV2ReferenceProblem(file.reference), null);
+  assert.deepEqual(lock.packages[""].dependencies, {
+    "@cedulon/cose": "0.25.0",
+    "@cedulon/disclosure-hpke": "0.25.0",
+    "@cedulon/receipts": "0.25.0",
+  });
+  const lockedNames = Object.keys(lock.packages).filter((key) => key !== "").sort();
+  assert.deepEqual(lockedNames, Object.keys(SEALED_V2_PACKAGES).map((name) => `node_modules/${name}`).sort());
+  for (const [name, version] of Object.entries(SEALED_V2_PACKAGES)) {
+    const locked = lock.packages[`node_modules/${name}`];
+    assert.equal(locked.version, version, name);
+    assert.equal(file.reference.packages[name].integrity, locked.integrity, name);
+    assert.equal(locked.resolved, `https://registry.npmjs.org/${name}/-/${name.split("/").pop()}-${version}.tgz`, name);
+  }
+});
+
+test("sealed-v2 cases are the six of the design, in two groups", () => {
+  const file = readSealedV2();
+  assert.deepEqual(file.groups.map((group) => group.id), ["holder", "classic"]);
+  assert.equal(file.groups[0].record.receiptHashes.length, 1);
+  assert.equal(file.groups[1].record.receiptHashes.length, 1);
+  assert.deepEqual(file.groups[0].cases.map((row) => [row.id, row.expected.code ?? null]), SEALED_V2_CASES.holder);
+  assert.deepEqual(file.groups[1].cases.map((row) => [row.id, row.expected.code ?? null]), SEALED_V2_CASES.classic);
+  for (const group of file.groups) {
+    assert.equal(typeof group.note, "string", group.id);
+    assert.deepEqual(group.heldReceiptHashes, group.record.receiptHashes, group.id);
+    assert.equal(isHash(group.record.recipient), true, group.id);
+    assert.equal(isHash(group.record.disclosureRecordHash), true, group.id);
+    assert.equal(isHash(group.kemStatementHash), true, group.id);
+    assert.deepEqual(group.record.claims.map((row) => row.receiptHash), group.record.receiptHashes, group.id);
+    for (const row of group.cases) {
+      assert.equal(typeof row.note, "string", row.id);
+      assert.equal(row.sealed.length, 1, row.id);
+      assert.equal(row.sealed[0].hybrid, 1, row.id);
+      assert.equal(isHex(row.sealed[0].receipt.coseHex), true, row.id);
+      assert.equal(isHex(row.sealed[0].pqCoseHex) && row.sealed[0].pqCoseHex !== "", true, row.id);
+      if (row.expected.verdict === "opened") {
+        assert.deepEqual(Object.keys(row.expected).sort(), ["plaintexts", "receipts", "verdict"], row.id);
+        assert.equal(row.expected.receipts.length, 1, row.id);
+        assert.equal(row.expected.receipts[0].receiptHash, group.record.receiptHashes[0], row.id);
+        assert.equal(row.expected.plaintexts.length, 1, row.id);
+        const octets = row.expected.plaintexts[0].length / 2;
+        assert.equal(isHex(row.expected.plaintexts[0]), true, row.id);
+        assert.equal(octets % 1024, 0, row.id);
+        assert.equal(octets <= 14336, true, row.id);
+        for (const claim of row.expected.receipts[0].claims) {
+          assert.deepEqual(Object.keys(claim).sort(), ["disclosed", "key", "name", "value"], row.id);
+        }
+      } else {
+        assert.deepEqual(Object.keys(row.expected).sort(), ["code", "verdict"], row.id);
+        assert.equal(row.expected.verdict, "refused", row.id);
+      }
+    }
+  }
+  const holder = file.groups[0].cases[0].expected.receipts[0].claims;
+  const classic = file.groups[1].cases[0].expected.receipts[0].claims;
+  const amount = (claims) => claims.find((claim) => claim.name === "amount");
+  const currency = (claims) => claims.find((claim) => claim.name === "currency");
+  assert.deepEqual(amount(holder), { name: "amount", key: -70003, value: "1250", disclosed: true });
+  assert.equal(currency(holder), undefined);
+  assert.deepEqual(amount(classic), { name: "amount", key: -70003, value: "7", disclosed: false });
+  assert.deepEqual(currency(classic), { name: "currency", key: -70004, value: "EUR", disclosed: true });
+});
+
+let sealedV2Opener;
+function sealedV2Tools() {
+  sealedV2Opener ??= import("./sealed-v2-open.mjs").then(async (mod) => ({ mod, modules: await mod.loadSealed0250() }));
+  return sealedV2Opener;
+}
+
+test("each sealed-v2 case opens or refuses as the file records", async () => {
+  const { mod, modules } = await sealedV2Tools();
+  assert.deepEqual(await mod.sealedV2Problems(readSealedV2(), modules), []);
 });
 
 // hpke-pq-05-a6.txt: its notice, one blank line, then the A.6 copy from the heading on.

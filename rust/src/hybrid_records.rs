@@ -1960,6 +1960,124 @@ fn verify_holder_half(kbt: &[u8], hex_value: Option<&Value>, raw_key: &[u8]) -> 
     ok()
 }
 
+/// The issuer check shared by both sealed plaintext forms. A profile fault is
+/// `pq-suite-mismatch`. Key lookup and the two signatures keep their codes.
+pub(crate) fn verify_issued_halves(
+    issued: &[u8],
+    pq: &Sign1,
+    ed: &[u8],
+    pq_der: &[u8],
+) -> Result<(), &'static str> {
+    let issued_msg = parse_sign1(issued).map_err(|_| "disclosure-encoding")?;
+    let problem = profile_problem(
+        &issued_msg.header,
+        &pq.header,
+        &issued_msg.payload,
+        &pq.payload,
+        issued,
+        BLINDED,
+        false,
+    );
+    if !problem.is_empty() {
+        return Err("pq-suite-mismatch");
+    }
+    let pin = FullPin {
+        ed: ed.to_vec(),
+        pq: pq_der.to_vec(),
+        ed_pem: String::new(),
+    };
+    if let Err(verdict) = find_full(&issued_msg.header, &pq.header, std::slice::from_ref(&pin)) {
+        return Err(verdict.code);
+    }
+    let verdict = verify_halves(&issued_msg, pq, &pin);
+    if verdict.ok { Ok(()) } else { Err(verdict.code) }
+}
+
+/// Whether the issued payload names claim -71101. An unreadable payload does not.
+pub(crate) fn issued_names_holder_key(issued: &[u8]) -> bool {
+    let Ok(msg) = parse_sign1(issued) else {
+        return false;
+    };
+    let Ok(claims) = decode_loose(&msg.payload) else {
+        return false;
+    };
+    matches!(claims, Loose::Map(_)) && loose_get(&claims, &Loose::Int(-71101)).is_some()
+}
+
+/// The ML-DSA-87 raw key claim -71101 names. Missing, unreadable and a bad
+/// confirmation each keep the code `holder_raw`'s caller uses.
+pub(crate) fn holder_key_from_issued(issued: &[u8]) -> Result<Vec<u8>, &'static str> {
+    let msg = parse_sign1(issued).map_err(|_| "disclosure-encoding")?;
+    let claims = decode_loose(&msg.payload).map_err(|_| "disclosure-encoding")?;
+    let Loose::Map(_) = &claims else {
+        return Err("disclosure-encoding");
+    };
+    let Some(confirmation) = loose_get(&claims, &Loose::Int(-71101)) else {
+        return Err("pq-signature-missing");
+    };
+    holder_raw(confirmation).ok_or("pq-suite-mismatch")
+}
+
+/// The holder half under the raw ML-DSA-87 key, as `verify_holder_half` checks it.
+pub(crate) fn check_holder_half(
+    presentation: &[u8],
+    holder: &[u8],
+    raw_key: &[u8],
+) -> Result<(), &'static str> {
+    let hex = Value::String(hex::encode(holder));
+    let verdict = verify_holder_half(presentation, Some(&hex), raw_key);
+    if verdict.ok { Ok(()) } else { Err(verdict.code) }
+}
+
+/// `profile_problem` for an issued SD-CWT and a PQ half that is itself a COSE_Sign1.
+#[cfg(test)]
+pub(crate) fn blinded_profile_detail(issued: &[u8], pq_half: &[u8]) -> Result<&'static str, &'static str> {
+    let issued_msg = parse_sign1(issued)?;
+    let pq = parse_sign1(pq_half)?;
+    Ok(profile_problem(
+        &issued_msg.header,
+        &pq.header,
+        &issued_msg.payload,
+        &pq.payload,
+        issued,
+        BLINDED,
+        false,
+    ))
+}
+
+/// `profile_problem` when the PQ half's protected header is not yet a COSE_Sign1.
+#[cfg(test)]
+pub(crate) fn blinded_header_problem(
+    issued: &[u8],
+    pq_protected: &[u8],
+    pq_payload: &[u8],
+) -> Result<&'static str, &'static str> {
+    let issued_msg = parse_sign1(issued)?;
+    let header = decode(pq_protected).map_err(|_| "cose-protected-header")?;
+    if !matches!(header, Cbor::Map(_)) {
+        return Err("cose-protected-header");
+    }
+    Ok(profile_problem(
+        &issued_msg.header,
+        &header,
+        &issued_msg.payload,
+        pq_payload,
+        issued,
+        BLINDED,
+        false,
+    ))
+}
+
+#[cfg(test)]
+pub(crate) fn ed_signature_ok(der: &[u8], protected: &[u8], payload: &[u8], sig: &[u8]) -> bool {
+    ed_verify(der, &sig_structure(protected, payload), sig)
+}
+
+#[cfg(test)]
+pub(crate) fn pq_signature_ok(der: &[u8], protected: &[u8], payload: &[u8], sig: &[u8]) -> bool {
+    pq_verify(der, &sig_structure(protected, payload), sig)
+}
+
 fn verify_presentation(presentation: &[u8], aud: &str, pins: &[FullPin]) -> Result<Loose, &'static str> {
     if classify(presentation).0 != "presentation" {
         return Err("missing-kbt");

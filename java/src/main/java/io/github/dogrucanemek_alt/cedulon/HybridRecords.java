@@ -1906,6 +1906,108 @@ public final class HybridRecords {
     return ok();
   }
 
+  /**
+   * The issuer check both sealed plaintext forms call, with the pinned issuer pair. A profile fault
+   * is {@code pq-suite-mismatch}. {@link #findFull} and {@link #verifyHalves} keep their codes.
+   */
+  static String verifyIssuedHalves(byte[] issued, Cose.Sign1 pq, byte[] ed, byte[] pqDer) {
+    Cose.Sign1 issuedMsg;
+    try {
+      issuedMsg = Cose.parseSign1(issued);
+    } catch (Refusal e) {
+      return "disclosure-encoding";
+    }
+    if (!profileProblem(issuedMsg.header(), pq.header(), issuedMsg.payload(), pq.payload(), issued, BLINDED, false).isEmpty()) {
+      return "pq-suite-mismatch";
+    }
+    FullPin pin = new FullPin(ed, pqDer, "");
+    Found chosen = findFull(issuedMsg.header(), pq.header(), List.of(pin));
+    if (chosen.error != null) {
+      return chosen.error.code();
+    }
+    Hybrid.Result verdict = verifyHalves(issuedMsg, pq, pin);
+    return verdict.ok() ? "" : verdict.code();
+  }
+
+  /** Whether the issued payload names claim -71101. An unreadable payload does not. */
+  static boolean issuedNamesHolderKey(byte[] issued) {
+    Cose.Sign1 msg;
+    try {
+      msg = Cose.parseSign1(issued);
+    } catch (Refusal e) {
+      return false;
+    }
+    Object decoded;
+    try {
+      decoded = Cbor.decodeLoose(msg.payload());
+    } catch (Refusal e) {
+      return false;
+    }
+    return decoded instanceof Cbor.CborMap claims && claims.has(-71101L);
+  }
+
+  /**
+   * The ML-DSA-87 raw key claim -71101 names. A missing claim is {@code pq-signature-missing}, an
+   * unreadable payload is {@code disclosure-encoding}, and a bad confirmation is {@code
+   * pq-suite-mismatch}.
+   */
+  static byte[] holderKeyFromIssued(byte[] issued) throws Refusal {
+    Cose.Sign1 msg;
+    try {
+      msg = Cose.parseSign1(issued);
+    } catch (Refusal e) {
+      throw new Refusal("disclosure-encoding");
+    }
+    Object decoded;
+    try {
+      decoded = Cbor.decodeLoose(msg.payload());
+    } catch (Refusal e) {
+      throw new Refusal("disclosure-encoding");
+    }
+    if (!(decoded instanceof Cbor.CborMap claims)) {
+      throw new Refusal("disclosure-encoding");
+    }
+    if (!claims.has(-71101L)) {
+      throw new Refusal("pq-signature-missing");
+    }
+    byte[] raw = holderRaw(claims.get(-71101L));
+    if (raw == null) {
+      throw new Refusal("pq-suite-mismatch");
+    }
+    return raw;
+  }
+
+  /** The holder half under the raw ML-DSA-87 key, as {@link #verifyHolderHalf} checks it. */
+  static String checkHolderHalf(byte[] presentation, byte[] holder, byte[] rawKey) {
+    JsonNode hex = JsonNodeFactory.instance.textNode(HexFormat.of().formatHex(holder));
+    Hybrid.Result verdict = verifyHolderHalf(presentation, hex, rawKey);
+    return verdict.ok() ? "" : verdict.code();
+  }
+
+  static boolean edSignatureOk(byte[] der, byte[] protectedBytes, byte[] payload, byte[] signature) {
+    return edVerify(der, Cose.sigStructure(protectedBytes, payload), signature);
+  }
+
+  static boolean pqSignatureOk(byte[] der, byte[] protectedBytes, byte[] payload, byte[] signature) {
+    return pqVerify(der, Cose.sigStructure(protectedBytes, payload), signature);
+  }
+
+  /** {@link #profileProblem} for an issued SD-CWT and a PQ half that is itself a COSE_Sign1. */
+  static String blindedProfileDetail(byte[] issued, byte[] pqHalf) throws Refusal {
+    Cose.Sign1 issuedMsg = Cose.parseSign1(issued);
+    Cose.Sign1 pq = Cose.parseSign1(pqHalf);
+    return profileProblem(issuedMsg.header(), pq.header(), issuedMsg.payload(), pq.payload(), issued, BLINDED, false);
+  }
+
+  /** {@link #profileProblem} when the PQ half's protected header is not yet a COSE_Sign1. */
+  static String blindedHeaderProblem(byte[] issued, byte[] pqProtected, byte[] pqPayload) throws Refusal {
+    Cose.Sign1 issuedMsg = Cose.parseSign1(issued);
+    if (!(Cbor.decode(pqProtected) instanceof Cbor.CborMap header)) {
+      throw new Refusal("cose-protected-header");
+    }
+    return profileProblem(issuedMsg.header(), header, issuedMsg.payload(), pqPayload, issued, BLINDED, false);
+  }
+
   private static Presented verifyPresentation(byte[] presentation, String aud, List<FullPin> pins) {
     if (!"presentation".equals(classify(presentation).name)) {
       return new Presented(null, "missing-kbt");

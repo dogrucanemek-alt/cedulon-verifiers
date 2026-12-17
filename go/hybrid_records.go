@@ -391,15 +391,24 @@ func findFull(classic, pq Map, pins []fullPin) (*fullPin, HybridResult) {
 	return nil, fail("issuer-key-mismatch", "kid")
 }
 
+// verifyClassicHalf is the Ed25519 half of verifyHalves. A signature of the
+// wrong length, or one that does not verify under ed, is classic-signature-bad.
+func verifyClassicHalf(classic *Sign1, ed []byte) HybridResult {
+	if len(classic.Signature) != ed25519.SignatureSize {
+		return fail("classic-signature-bad", "classic-signature-length")
+	}
+	if !edVerify(ed, sigStructure(classic.Protected, classic.Payload), classic.Signature) {
+		return fail("classic-signature-bad", "classic-verify")
+	}
+	return HybridResult{OK: true}
+}
+
 func verifyHalves(classic, pq *Sign1, chosen fullPin) HybridResult {
 	if len(pq.Signature) != mldsa.MLDSA87SignatureSize {
 		return fail("pq-signature-bad", "pq-signature-length")
 	}
-	if len(classic.Signature) != ed25519.SignatureSize {
-		return fail("classic-signature-bad", "classic-signature-length")
-	}
-	if !edVerify(chosen.ed, sigStructure(classic.Protected, classic.Payload), classic.Signature) {
-		return fail("classic-signature-bad", "classic-verify")
+	if verdict := verifyClassicHalf(classic, chosen.ed); !verdict.OK {
+		return verdict
 	}
 	if !pqVerify(chosen.pq, sigStructure(pq.Protected, pq.Payload), pq.Signature) {
 		return fail("pq-signature-bad", "pq-verify")
