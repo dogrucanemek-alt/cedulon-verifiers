@@ -52,14 +52,18 @@ type SealedResult struct {
 // in its own HPKE context, and the presentation inside must carry the receipt
 // the object names: the SHA-256 of the issued SD-CWT is that receipt hash.
 // A two-element plaintext is checked for a present PQ half and that hash, and
-// not for the presentation's signatures or claims. One whose issued payload
-// names claim -71101 is refused as pq-signature-missing. A three-element
-// plaintext is the compact triple [presentation, detachedIssuerHalf,
-// holderPqHalf]. The issuer half's null payload is restored from that issued
-// SD-CWT. The restored half then runs the header and pair checks a hybrid
-// SD-CWT PQ half already runs, and its ML-DSA-87 signature is checked under
-// the issuer key verification selected. The holder half is checked under the
-// ML-DSA-87 key claim -71101 of the issued payload names.
+// for the issued SD-CWT's Ed25519 signature under the issuer key verification
+// selected. The PQ half's header, pair, and signature are not checked, and
+// the presentation's other signatures and claims are not checked. A bad
+// Ed25519 signature is classic-signature-bad. One whose issued payload names
+// claim -71101 is refused as pq-signature-missing. A three-element plaintext
+// is the compact triple [presentation, detachedIssuerHalf, holderPqHalf]. The
+// issuer half's null payload is restored from that issued SD-CWT. The restored
+// half then runs the header and pair checks a hybrid SD-CWT PQ half already
+// runs. verifyHalves then checks the issued SD-CWT's Ed25519 signature and the
+// half's ML-DSA-87 signature under the issuer key verification selected. The
+// holder half is checked under the ML-DSA-87 key claim -71101 of the issued
+// payload names.
 func OpenSealedDisclosure(opening, disclosure, policy, pins, held any, kemStatementHash, recipientPrivateKey []byte, sealed []any) SealedResult {
 	disclosed, code := verifyDisclosure(disclosure, opening, policy, pins, held)
 	if code != "" {
@@ -186,7 +190,8 @@ type encrypt0 struct {
 
 // openEncrypt0 opens one parsed object whose values match the record, then
 // checks that the presentation inside is the receipt its header names.
-// A compact triple is checked after that hash.
+// The issued SD-CWT's Ed25519 signature is checked before the receipt is
+// accepted. A compact triple's header and pair checks come first.
 func openEncrypt0(parsed encrypt0, recordHash, privateKey []byte, issuer pin) ([]byte, string) {
 	// RFC 9052 Enc_structure, context "Encrypt0". The external_aad is the
 	// disclosure record hash. A new recipient starts at sequence zero, so
@@ -219,10 +224,28 @@ func openEncrypt0(parsed encrypt0, recordHash, privateKey []byte, issuer pin) ([
 		if code = verifyCompactTriple(plain.presentation, plain.detached, plain.holder, issued, issuer); code != "" {
 			return nil, code
 		}
-	} else if issuedNamesHolderKey(issued) {
-		return nil, "pq-signature-missing"
+	} else {
+		if code = issuedClassic(issued, issuer.ed); code != "" {
+			return nil, code
+		}
+		if issuedNamesHolderKey(issued) {
+			return nil, "pq-signature-missing"
+		}
 	}
 	return pt, ""
+}
+
+// issuedClassic checks the issued SD-CWT's Ed25519 signature under the issuer
+// key. The refusal is verifyClassicHalf's code.
+func issuedClassic(issued, ed []byte) string {
+	msg, err := ParseSign1(issued)
+	if err != nil {
+		return "disclosure-encoding"
+	}
+	if verdict := verifyClassicHalf(msg, ed); !verdict.OK {
+		return verdict.Code
+	}
+	return ""
 }
 
 // sealedPlain is one opened plaintext. A compact triple sets triple and
@@ -302,8 +325,9 @@ func sealedPresentation(octets []byte) (sealedPlain, string) {
 }
 
 // verifyCompactTriple checks the restored issuer half's header, its pair
-// binding to the issued COSE_Sign1, and its ML-DSA-87 signature under the
-// issuer key, then the holder half under the key claim -71101 names.
+// binding to the issued COSE_Sign1, then the issued SD-CWT's Ed25519
+// signature and the half's ML-DSA-87 signature under the issuer key, then
+// the holder half under the key claim -71101 names.
 func verifyCompactTriple(presentation, detached, holder, issued []byte, issuer pin) string {
 	protected, payload, signature, code := restoreIssuerHalf(detached, issued)
 	if code != "" {
@@ -312,8 +336,12 @@ func verifyCompactTriple(presentation, detached, holder, issued []byte, issuer p
 	if code = restoredIssuerHeader(protected, payload, issued, issuer); code != "" {
 		return code
 	}
-	if !pqVerify(issuer.pq, sigStructure(protected, payload), signature) {
-		return "pq-signature-bad"
+	issuedMsg, err := ParseSign1(issued)
+	if err != nil {
+		return "disclosure-encoding"
+	}
+	if verdict := verifyHalves(issuedMsg, &Sign1{Protected: protected, Payload: payload, Signature: signature}, fullPin{ed: issuer.ed, pq: issuer.pq}); !verdict.OK {
+		return verdict.Code
 	}
 	rawKey, code := holderKeyFromIssued(issued)
 	if code != "" {
