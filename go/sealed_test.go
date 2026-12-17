@@ -1189,3 +1189,204 @@ func TestSealedIssuedClassic(t *testing.T) {
 		}
 	})
 }
+
+func pinnedEd25519(t *testing.T, pinned []byte) ed25519.PrivateKey {
+	t.Helper()
+	seed, err := hex.DecodeString("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := ed25519.NewKeyFromSeed(seed)
+	if !bytes.HasSuffix(pinned, key.Public().(ed25519.PublicKey)) {
+		t.Fatal("the seed is not the pinned Ed25519 key")
+	}
+	return key
+}
+
+func dropHeader(header Map, key any) Map {
+	out := make(Map, 0, len(header))
+	for _, p := range header {
+		if p.Key != key {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// profileDetail is the string profileProblem returns for this issued SD-CWT
+// and PQ half. The sealed path reports that string's code, not the detail.
+func profileDetail(t *testing.T, issued, pq []byte) string {
+	t.Helper()
+	issuedMsg, err := ParseSign1(issued)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pqMsg, err := ParseSign1(pq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return profileProblem(issuedMsg.Header, pqMsg.Header, issuedMsg.Payload, pqMsg.Payload, issued, ctyBlinded, false)
+}
+
+// issuedRebound re-signs the issued SD-CWT under edit with the pinned Ed25519
+// key, rebinds the PQ half to those bytes, and re-signs that half. The classic
+// signature and the ML-DSA-87 signature both verify. detail is the profile
+// fault that remains.
+func issuedRebound(t *testing.T, fx twoFixture, edit func(Map) Map, detail string) (presentation, pq, issued []byte) {
+	t.Helper()
+	msg, err := ParseSign1(fx.issued)
+	if err != nil {
+		t.Fatal(err)
+	}
+	protected := editedHeader(t, msg.Protected, edit)
+	key := pinnedEd25519(t, fx.issuer.ed)
+	sig := ed25519.Sign(key, sigStructure(protected, msg.Payload))
+	if !edVerify(fx.issuer.ed, sigStructure(protected, msg.Payload), sig) {
+		t.Fatal("the pinned key does not verify the issued signature")
+	}
+	issued = sign1Octets(protected, msg.Payload, sig)
+	if bytes.Equal(issued, fx.issued) {
+		t.Fatal("the issued SD-CWT did not change")
+	}
+	pqMsg, err := ParseSign1(fx.pq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pqProtected := pairBound(t, pqMsg.Protected, issued)
+	pqSig, err := fx.key.SignDeterministic(sigStructure(pqProtected, msg.Payload), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !pqVerify(fx.issuer.pq, sigStructure(pqProtected, msg.Payload), pqSig) {
+		t.Fatal("the ML-DSA-87 signature does not verify")
+	}
+	pq = sign1Octets(pqProtected, msg.Payload, pqSig)
+	if got := profileDetail(t, issued, pq); got != detail {
+		t.Fatalf("profile setup %q, want %s", got, detail)
+	}
+	presentation = replaceIssued(t, fx.presentation, issued)
+	return presentation, pq, issued
+}
+
+// The two-element form runs the issuer checks the compact path runs. A PQ
+// half whose header is wrong, whose pair names another receipt, or whose
+// ML-DSA-87 signature does not verify is refused with that check's code. An
+// issued SD-CWT signed by the pinned Ed25519 key under another alg or content
+// type is pq-suite-mismatch. The valid object still opens.
+func TestTwoElementIssuerHalf(t *testing.T) {
+	two := loadTwoElement(t)
+	other := loadCompact(t).issued
+	if bytes.Equal(other, two.issued) {
+		t.Fatal("the other receipt is the two-element receipt")
+	}
+
+	t.Run("valid", func(t *testing.T) {
+		got := openSealedGroup(t, two.file, two.group, two.sealed)
+		if !got.OK || got.Code != "" {
+			t.Fatalf("ok %v code %s", got.OK, got.Code)
+		}
+		if code := openTwo(t, two, two.presentation, two.pq, two.issued); code != "" {
+			t.Fatalf("code %q", code)
+		}
+	})
+
+	t.Run("pq header alg", func(t *testing.T) {
+		msg, err := ParseSign1(two.pq)
+		if err != nil {
+			t.Fatal(err)
+		}
+		protected := editedHeader(t, msg.Protected, func(header Map) Map {
+			return setHeader(header, int64(1), int64(-49))
+		})
+		sig, err := two.key.SignDeterministic(sigStructure(protected, msg.Payload), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !pqVerify(two.issuer.pq, sigStructure(protected, msg.Payload), sig) {
+			t.Fatal("the ML-DSA-87 signature does not verify")
+		}
+		pq := sign1Octets(protected, msg.Payload, sig)
+		if got := profileDetail(t, two.issued, pq); got != "pq-alg" {
+			t.Fatalf("profile setup %q, want pq-alg", got)
+		}
+		if code := openTwo(t, two, two.presentation, pq, two.issued); code != "pq-suite-mismatch" {
+			t.Fatalf("code %q, want pq-suite-mismatch", code)
+		}
+	})
+
+	t.Run("pq bound to another receipt", func(t *testing.T) {
+		msg, err := ParseSign1(two.pq)
+		if err != nil {
+			t.Fatal(err)
+		}
+		digest := sha512.Sum384(other)
+		protected := editedHeader(t, msg.Protected, func(header Map) Map {
+			value, ok := header.Get(pairLabel)
+			if !ok {
+				t.Fatal("pair")
+			}
+			arr := append([]any(nil), value.([]any)...)
+			arr[2] = append([]byte(nil), digest[:]...)
+			return setHeader(header, pairLabel, arr)
+		})
+		sig, err := two.key.SignDeterministic(sigStructure(protected, msg.Payload), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !pqVerify(two.issuer.pq, sigStructure(protected, msg.Payload), sig) {
+			t.Fatal("the ML-DSA-87 signature does not verify")
+		}
+		pq := sign1Octets(protected, msg.Payload, sig)
+		if got := profileDetail(t, two.issued, pq); got != "pair-digest" {
+			t.Fatalf("profile setup %q, want pair-digest", got)
+		}
+		if code := openTwo(t, two, two.presentation, pq, two.issued); code != "pq-suite-mismatch" {
+			t.Fatalf("code %q, want pq-suite-mismatch", code)
+		}
+	})
+
+	t.Run("pq signature by another key", func(t *testing.T) {
+		msg, err := ParseSign1(two.pq)
+		if err != nil {
+			t.Fatal(err)
+		}
+		otherKey, err := mldsa.NewPrivateKey(mldsa.MLDSA87(), bytes.Repeat([]byte{2}, 32))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sig, err := otherKey.SignDeterministic(sigStructure(msg.Protected, msg.Payload), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(sig) != len(msg.Signature) || pqVerify(two.issuer.pq, sigStructure(msg.Protected, msg.Payload), sig) {
+			t.Fatal("the other signature is not a full signature the pinned key rejects")
+		}
+		pq := sign1Octets(msg.Protected, msg.Payload, sig)
+		if got := profileDetail(t, two.issued, pq); got != "" {
+			t.Fatalf("profile setup %q", got)
+		}
+		if code := openTwo(t, two, two.presentation, pq, two.issued); code != "pq-signature-bad" {
+			t.Fatalf("code %q, want pq-signature-bad", code)
+		}
+	})
+
+	t.Run("issued alg signed by the pinned key", func(t *testing.T) {
+		presentation, pq, issued := issuedRebound(t, two, func(header Map) Map {
+			return setHeader(header, int64(1), int64(-8))
+		}, "classic-alg")
+		if code := openTwo(t, two, presentation, pq, issued); code != "pq-suite-mismatch" {
+			t.Fatalf("code %q, want pq-suite-mismatch", code)
+		}
+	})
+
+	t.Run("issued content type signed by the pinned key", func(t *testing.T) {
+		presentation, pq, issued := issuedRebound(t, two, func(header Map) Map {
+			header = setHeader(header, int64(3), ctyKBT)
+			header = dropHeader(header, hdrTyp)
+			return dropHeader(header, hdrSDAlg)
+		}, "content-type")
+		if code := openTwo(t, two, presentation, pq, issued); code != "pq-suite-mismatch" {
+			t.Fatalf("code %q, want pq-suite-mismatch", code)
+		}
+	})
+}

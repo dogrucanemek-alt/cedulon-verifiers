@@ -51,19 +51,20 @@ type SealedResult struct {
 // names, and each listed receipt must have its object. Each object is opened
 // in its own HPKE context, and the presentation inside must carry the receipt
 // the object names: the SHA-256 of the issued SD-CWT is that receipt hash.
-// A two-element plaintext is checked for a present PQ half and that hash, and
-// for the issued SD-CWT's Ed25519 signature under the issuer key verification
-// selected. The PQ half's header, pair, and signature are not checked, and
-// the presentation's other signatures and claims are not checked. A bad
-// Ed25519 signature is classic-signature-bad. One whose issued payload names
-// claim -71101 is refused as pq-signature-missing. A three-element plaintext
-// is the compact triple [presentation, detachedIssuerHalf, holderPqHalf]. The
-// issuer half's null payload is restored from that issued SD-CWT. The restored
-// half then runs the header and pair checks a hybrid SD-CWT PQ half already
-// runs. verifyHalves then checks the issued SD-CWT's Ed25519 signature and the
-// half's ML-DSA-87 signature under the issuer key verification selected. The
-// holder half is checked under the ML-DSA-87 key claim -71101 of the issued
-// payload names.
+// A two-element plaintext is checked for a present PQ half and that hash.
+// The issued SD-CWT and that PQ half then run the same issuer checks as the
+// compact path: the issued header's profile and key lookup, the Ed25519
+// signature, and the PQ half's header, pair binding and ML-DSA-87 signature.
+// A profile or pair fault is pq-suite-mismatch. A kid that is not the issuer
+// key verification selected is issuer-key-mismatch. A bad Ed25519 signature
+// is classic-signature-bad. A bad ML-DSA-87 signature is pq-signature-bad.
+// The presentation's other signatures and claims are not checked. One whose
+// issued payload names claim -71101 is refused as pq-signature-missing. A
+// three-element plaintext is the compact triple [presentation,
+// detachedIssuerHalf, holderPqHalf]. The issuer half's null payload is
+// restored from that issued SD-CWT, and the restored half runs those same
+// issuer checks. The holder half is checked under the ML-DSA-87 key claim
+// -71101 of the issued payload names.
 func OpenSealedDisclosure(opening, disclosure, policy, pins, held any, kemStatementHash, recipientPrivateKey []byte, sealed []any) SealedResult {
 	disclosed, code := verifyDisclosure(disclosure, opening, policy, pins, held)
 	if code != "" {
@@ -190,8 +191,9 @@ type encrypt0 struct {
 
 // openEncrypt0 opens one parsed object whose values match the record, then
 // checks that the presentation inside is the receipt its header names.
-// The issued SD-CWT's Ed25519 signature is checked before the receipt is
-// accepted. A compact triple's header and pair checks come first.
+// Both plaintext forms run the issuer checks before the receipt is accepted.
+// A compact triple then checks the holder half. A two-element plaintext
+// whose issued payload names a holder key is pq-signature-missing.
 func openEncrypt0(parsed encrypt0, recordHash, privateKey []byte, issuer pin) ([]byte, string) {
 	// RFC 9052 Enc_structure, context "Encrypt0". The external_aad is the
 	// disclosure record hash. A new recipient starts at sequence zero, so
@@ -224,34 +226,18 @@ func openEncrypt0(parsed encrypt0, recordHash, privateKey []byte, issuer pin) ([
 		if code = verifyCompactTriple(plain.presentation, plain.detached, plain.holder, issued, issuer); code != "" {
 			return nil, code
 		}
-	} else {
-		if code = issuedClassic(issued, issuer.ed); code != "" {
-			return nil, code
-		}
-		if issuedNamesHolderKey(issued) {
-			return nil, "pq-signature-missing"
-		}
+	} else if code = verifyTwoElement(plain.pq, issued, issuer); code != "" {
+		return nil, code
 	}
 	return pt, ""
 }
 
-// issuedClassic checks the issued SD-CWT's Ed25519 signature under the issuer
-// key. The refusal is verifyClassicHalf's code.
-func issuedClassic(issued, ed []byte) string {
-	msg, err := ParseSign1(issued)
-	if err != nil {
-		return "disclosure-encoding"
-	}
-	if verdict := verifyClassicHalf(msg, ed); !verdict.OK {
-		return verdict.Code
-	}
-	return ""
-}
-
-// sealedPlain is one opened plaintext. A compact triple sets triple and
-// carries the detached issuer half and the holder half.
+// sealedPlain is one opened plaintext. A two-element form carries the PQ
+// half. A compact triple sets triple and carries the detached issuer half
+// and the holder half.
 type sealedPlain struct {
 	presentation []byte
+	pq           []byte
 	detached     []byte
 	holder       []byte
 	triple       bool
@@ -316,6 +302,9 @@ func sealedPresentation(octets []byte) (sealedPlain, string) {
 		}
 	}
 	out := sealedPlain{presentation: elems[0]}
+	if len(elems) == 2 {
+		out.pq = elems[1]
+	}
 	if len(elems) == 3 {
 		out.triple = true
 		out.detached = elems[1]
@@ -324,24 +313,20 @@ func sealedPresentation(octets []byte) (sealedPlain, string) {
 	return out, ""
 }
 
-// verifyCompactTriple checks the restored issuer half's header, its pair
-// binding to the issued COSE_Sign1, then the issued SD-CWT's Ed25519
-// signature and the half's ML-DSA-87 signature under the issuer key, then
-// the holder half under the key claim -71101 names.
+// verifyCompactTriple checks the restored issuer half with the same issuer
+// checks as the two-element form, then the holder half under the key claim
+// -71101 names.
 func verifyCompactTriple(presentation, detached, holder, issued []byte, issuer pin) string {
 	protected, payload, signature, code := restoreIssuerHalf(detached, issued)
 	if code != "" {
 		return code
 	}
-	if code = restoredIssuerHeader(protected, payload, issued, issuer); code != "" {
+	pq, code := restoredPQHalf(protected, payload, signature)
+	if code != "" {
 		return code
 	}
-	issuedMsg, err := ParseSign1(issued)
-	if err != nil {
-		return "disclosure-encoding"
-	}
-	if verdict := verifyHalves(issuedMsg, &Sign1{Protected: protected, Payload: payload, Signature: signature}, fullPin{ed: issuer.ed, pq: issuer.pq}); !verdict.OK {
-		return verdict.Code
+	if code = verifyIssuerHalves(issued, pq, issuer); code != "" {
+		return code
 	}
 	rawKey, code := holderKeyFromIssued(issued)
 	if code != "" {
@@ -353,28 +338,55 @@ func verifyCompactTriple(presentation, detached, holder, issued []byte, issuer p
 	return ""
 }
 
-// restoredIssuerHeader runs the hybrid SD-CWT PQ-half checks on the restored
-// issuer half. profileProblem is the header and pair check verifyEnvelope
-// runs before either signature; findFull is the kid check that follows it.
-// An unreadable protected header is the PQ half's decode refusal.
-func restoredIssuerHeader(protected, payload, issued []byte, issuer pin) string {
+// verifyIssuerHalves checks an issued SD-CWT and its PQ half the way a hybrid
+// SD-CWT is checked: the header profile, the key lookup, then the Ed25519
+// signature and the ML-DSA-87 signature. profileProblem's detail is reported
+// as pq-suite-mismatch. findFull and verifyHalves keep their codes.
+func verifyIssuerHalves(issued []byte, pq *Sign1, issuer pin) string {
 	issuedMsg, err := ParseSign1(issued)
 	if err != nil {
 		return "disclosure-encoding"
 	}
-	decoded, err := Decode(protected)
-	header, ok := decoded.(Map)
-	if err != nil || !ok {
-		return "pq-signature-bad"
-	}
-	if profileProblem(issuedMsg.Header, header, issuedMsg.Payload, payload, issued, ctyBlinded, false) != "" {
+	if profileProblem(issuedMsg.Header, pq.Header, issuedMsg.Payload, pq.Payload, issued, ctyBlinded, false) != "" {
 		return "pq-suite-mismatch"
 	}
-	_, verdict := findFull(issuedMsg.Header, header, []fullPin{{ed: issuer.ed, pq: issuer.pq}})
+	_, verdict := findFull(issuedMsg.Header, pq.Header, []fullPin{{ed: issuer.ed, pq: issuer.pq}})
 	if !verdict.OK {
 		return verdict.Code
 	}
+	if verdict := verifyHalves(issuedMsg, pq, fullPin{ed: issuer.ed, pq: issuer.pq}); !verdict.OK {
+		return verdict.Code
+	}
 	return ""
+}
+
+// verifyTwoElement checks the PQ half beside the presentation. The issuer
+// checks are verifyIssuerHalves. A payload that names claim -71101 has no
+// holder half here, so it is pq-signature-missing. An unreadable PQ half is
+// the PQ half's decode refusal.
+func verifyTwoElement(pqHalf, issued []byte, issuer pin) string {
+	pq, err := ParseSign1(pqHalf)
+	if err != nil {
+		return "pq-signature-bad"
+	}
+	if code := verifyIssuerHalves(issued, pq, issuer); code != "" {
+		return code
+	}
+	if issuedNamesHolderKey(issued) {
+		return "pq-signature-missing"
+	}
+	return ""
+}
+
+// restoredPQHalf is the issuer half with its payload restored, as a Sign1.
+// An unreadable protected header is the PQ half's decode refusal.
+func restoredPQHalf(protected, payload, signature []byte) (*Sign1, string) {
+	decoded, err := Decode(protected)
+	header, ok := decoded.(Map)
+	if err != nil || !ok {
+		return nil, "pq-signature-bad"
+	}
+	return &Sign1{Protected: protected, Header: header, Payload: payload, Signature: signature}, ""
 }
 
 // restoreIssuerHalf reads a detached issuer half whose payload is the CBOR
