@@ -211,8 +211,8 @@ fn verified_record(f: &Value) -> DisclosureFacts {
     facts
 }
 
-/// The recipient's KEM key pair, following the file's own derivation.
-fn recipient_key(f: &Value) -> Vec<u8> {
+/// The recipient private key, following the file's own derivation.
+fn derived_recipient(f: &Value) -> (Vec<u8>, Vec<u8>) {
     let recipient = &f["recipient"];
     // The file states its derivation first and may add a note after it.
     assert!(
@@ -233,8 +233,15 @@ fn recipient_key(f: &Value) -> Vec<u8> {
         recipient["publicKey"].as_str().unwrap(),
         "recipient public key"
     );
+    (sk, pk)
+}
+
+/// The recipient's KEM key pair, following the file's own derivation.
+fn recipient_key(f: &Value) -> Vec<u8> {
+    let (sk, pk) = derived_recipient(f);
     // The KEM key statement names this public key (label -71023).
-    let statement = parse_sign1(&bytes(&recipient["kemStatement"]["receipt"]["coseHex"])).expect("statement");
+    let statement =
+        parse_sign1(&bytes(&f["recipient"]["kemStatement"]["receipt"]["coseHex"])).expect("statement");
     let payload = decode(&statement.payload).expect("statement payload");
     assert_eq!(payload.get_int(-71023), Some(&Cbor::Bytes(pk)));
     sk
@@ -371,6 +378,141 @@ fn sealed_object_set() {
         );
         assert!(got.plaintexts.is_empty(), "{name}: no plaintexts");
     }
+}
+
+fn load_v2() -> &'static Value {
+    static FILE: OnceLock<Value> = OnceLock::new();
+    FILE.get_or_init(|| {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("vectors")
+            .join("sealed-v2.json");
+        serde_json::from_str(&std::fs::read_to_string(path).expect("sealed-v2 vectors"))
+            .expect("sealed-v2 JSON")
+    })
+}
+
+/// One sealed-v2 group, verified under the file's issuer pin and policy.
+fn verified_group(file: &Value, group: &Value) -> DisclosureFacts {
+    let pins = json!({
+        "issuerRootPem": [file["keys"]["issuer"]["ed25519Spki"]],
+        "payeeRootPem": [],
+        "arbiterPem": [],
+    });
+    let facts = verify_disclosure_with_pair(
+        &group["disclosure"],
+        &group["opening"],
+        &file["policy"],
+        &pins,
+        &group["heldReceiptHashes"],
+    )
+    .unwrap_or_else(|code| panic!("{}: {code}", group["id"]));
+    let record = &group["record"];
+    assert_eq!(facts.recipient(), record["recipient"].as_str().unwrap());
+    assert_eq!(
+        facts.disclosure_record_hash(),
+        record["disclosureRecordHash"].as_str().unwrap()
+    );
+    let listed: Vec<&str> = record["receiptHashes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|h| h.as_str().unwrap())
+        .collect();
+    assert_eq!(facts.receipt_hashes(), listed);
+    assert_eq!(
+        facts.pair().ed25519_spki,
+        spki_der(record["pair"]["ed25519Spki"].as_str().unwrap()).unwrap()
+    );
+    assert_eq!(
+        facts.pair().ml_dsa87_spki,
+        spki_der(record["pair"]["mlDsa87Spki"].as_str().unwrap()).unwrap()
+    );
+    facts
+}
+
+/// The group's KEM statement hash, checked against the statement's classic half.
+fn group_statement(group: &Value) -> String {
+    let statement = &group["kemStatement"];
+    let computed = hex::encode(Sha256::digest(bytes(&statement["receipt"]["coseHex"])));
+    assert_eq!(computed, group["kemStatementHash"].as_str().unwrap());
+    let parsed = parse_sign1(&bytes(&statement["receipt"]["coseHex"])).expect("statement");
+    let payload = decode(&parsed.payload).expect("statement payload");
+    assert_eq!(
+        payload.get_int(-71023),
+        Some(&Cbor::Bytes(
+            hex::decode(load_v2()["recipient"]["publicKey"].as_str().unwrap()).unwrap()
+        ))
+    );
+    computed
+}
+
+/// `vectors/sealed-v2.json`: the holder group's compact triple opens, and the
+/// classic group's two-element plaintext opens. Receipt hashes and plaintext
+/// octets are the vector's.
+#[test]
+fn sealed_v2_cases() {
+    let file = load_v2();
+    let (sk, _) = derived_recipient(file);
+    let groups = file["groups"].as_array().expect("groups");
+    assert_eq!(groups.len(), 2);
+    let mut seen = 0;
+    for group in groups {
+        let facts = verified_group(file, group);
+        let statement = group_statement(group);
+        let cases = group["cases"].as_array().expect("cases");
+        for case in cases {
+            let id = case["id"].as_str().unwrap();
+            seen += 1;
+            let expected = &case["expected"];
+            let got = open_sealed_disclosure(&facts, &statement, &sk, &case["sealed"]);
+            match expected["verdict"].as_str().unwrap() {
+                "opened" => {
+                    let receipts: Vec<&str> = expected["receipts"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|r| r["receiptHash"].as_str().unwrap())
+                        .collect();
+                    let want: Vec<&str> = expected["plaintexts"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|p| p.as_str().unwrap())
+                        .collect();
+                    let plaintexts: Vec<String> = got.plaintexts.iter().map(hex::encode).collect();
+                    assert!(
+                        got.ok && got.code.is_none() && got.index.is_none(),
+                        "{id}: {:?} at {:?}",
+                        got.code,
+                        got.index
+                    );
+                    assert_eq!(facts.receipt_hashes(), receipts, "{id}: receipt hashes");
+                    assert_eq!(plaintexts, want, "{id}: plaintexts");
+                    let value = decode(&got.plaintexts[0]).expect("plaintext");
+                    let Cbor::Array(parts) = value.get_int(-71011).expect("presentation") else {
+                        panic!("{id}: presentation");
+                    };
+                    let parts_len = if id == "compact" { 3 } else { 2 };
+                    assert_eq!(parts.len(), parts_len, "{id}: plaintext shape");
+                }
+                "refused" => {
+                    let code = expected["code"].as_str().unwrap();
+                    assert!(
+                        !got.ok
+                            && got.code.as_deref() == Some(code)
+                            && got.index == Some(0)
+                            && got.plaintexts.is_empty(),
+                        "{id}: {:?} at {:?}, want {code}",
+                        got.code,
+                        got.index
+                    );
+                }
+                other => panic!("{id}: verdict {other}"),
+            }
+        }
+    }
+    assert_eq!(seen, 6);
 }
 
 /// An outer envelope with a member other than `hybrid`, `receipt` and

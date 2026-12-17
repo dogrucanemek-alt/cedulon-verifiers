@@ -6,8 +6,9 @@
 //! record. Its payload is an untagged COSE_Encrypt0: HPKE base mode with
 //! MLKEM1024-P384, HKDF-SHA384 and AES-256-GCM (alg -65601), an empty `info`,
 //! and the Enc_structure `["Encrypt0", protected, record hash]` as `aad`. The
-//! plaintext holds the receipt's presentation and its ML-DSA-87 half, padded
-//! to a multiple of 1024 octets.
+//! plaintext holds the receipt's presentation and its issuer ML-DSA-87 half,
+//! or the compact triple of presentation, detached issuer half and holder
+//! half, padded to a multiple of 1024 octets.
 //!
 //! The objects may come in any order. Every envelope and COSE_Encrypt0
 //! structure is checked before any value is compared. Each object must name,
@@ -15,15 +16,24 @@
 //! object names, and each listed receipt must have its object. Then each
 //! object is opened on its own. The opened presentation must carry the
 //! receipt its object names: the SHA-256 of the issued octets is that receipt
-//! hash. The plaintexts are returned in the record's order. This verifier
-//! does not read the presentation's claims, disclosures, key binding token or
-//! ML-DSA-87 half, and does not verify the recipient's KEM key statement; the
-//! caller passes the statement's hash.
+//! hash. Both plaintext forms then run one issuer check: the issued header's
+//! profile and key lookup, the Ed25519 signature, and the ML-DSA-87 half's
+//! protected header, pair binding and signature. A compact triple restores the
+//! issuer half's null payload from that issued SD-CWT and checks the holder
+//! half under the ML-DSA-87 key claim -71101 names. A two-element plaintext
+//! whose issued payload names that claim is `pq-signature-missing`. The
+//! plaintexts are returned in the record's order. This verifier does not
+//! verify the recipient's KEM key statement; the caller passes the statement's
+//! hash.
 
 use crate::cbor::{Cbor, decode, encode};
 use crate::claims::is_hash;
+use crate::cose::{Sign1, parse_sign1};
 use crate::dispute::DisclosureFacts;
 use crate::erasure::{classic_der_ok, pq_chosen_for, pq_signature_for, pq_suite_for, read_classic_for};
+use crate::hybrid_records::{
+    check_holder_half, holder_key_from_issued, issued_names_holder_key, verify_issued_halves,
+};
 use crate::public_value::same_number;
 use hpke::aead::AesGcm256;
 use hpke::kdf::HkdfSha384;
@@ -79,7 +89,8 @@ pub fn derive_kem_key_pair(ikm: &[u8]) -> (Vec<u8>, Vec<u8>) {
 
 /// Open the sealed objects (a JSON array of hybrid envelopes) of the record
 /// `facts` describes, with the recipient's serialized private key and the
-/// lowercase hex SHA-256 of the recipient's KEM key statement.
+/// lowercase hex SHA-256 of the recipient's KEM key statement. Each plaintext
+/// is a two-element pair or a compact triple, and both forms run the issuer check.
 pub fn open_sealed_disclosure(
     facts: &DisclosureFacts,
     kem_statement_hash: &str,
@@ -337,8 +348,9 @@ fn parse_encrypt0(bytes: &[u8]) -> Result<Encrypt0, &'static str> {
 
 /// The values of one object against the record, in the order the reference
 /// compares them: `kid`, `kemStatementHash`, then a `receiptHash` the record
-/// lists and that only this object names (`once`). Then HPKE opens it, and
-/// the plaintext must carry the receipt the object names.
+/// lists and that only this object names (`once`). Then HPKE opens it. The
+/// plaintext must carry the receipt the object names, and both forms run the
+/// issuer check.
 fn open_object(
     facts: &DisclosureFacts,
     statement: &[u8],
@@ -357,17 +369,51 @@ fn open_object(
     if !facts.receipt_hashes().contains(&named) || !once {
         return Err(RECEIPT_SET);
     }
+    open_encrypt0(
+        private_key,
+        object,
+        record_hash,
+        &facts.pair().ed25519_spki,
+        &facts.pair().ml_dsa87_spki,
+    )
+}
+
+/// HPKE-open one object, then the issuer check for its plaintext form.
+/// `object.receipt_hash` is the receipt the presentation must carry. The
+/// record's receipt list is not consulted here.
+fn open_encrypt0(
+    private_key: &[u8],
+    object: &Encrypt0,
+    record_hash: &[u8],
+    issuer_ed: &[u8],
+    issuer_pq: &[u8],
+) -> Result<Vec<u8>, &'static str> {
     let plaintext = hpke_open(private_key, object, record_hash)?;
-    if presented_receipt(&plaintext)? != named {
+    let plain = sealed_presentation(&plaintext)?;
+    let issued = issued_octets(&plain.presentation)?;
+    if Sha256::digest(&issued).as_slice() != object.receipt_hash {
         return Err(RECEIPT_SET);
+    }
+    if plain.triple {
+        verify_compact_triple(
+            &plain.presentation,
+            &plain.detached,
+            &plain.holder,
+            &issued,
+            issuer_ed,
+            issuer_pq,
+        )?;
+    } else {
+        verify_two_element(&plain.pq, &issued, issuer_ed, issuer_pq)?;
     }
     Ok(plaintext)
 }
 
 /// The receipt the presentation in an opened plaintext carries: the hex
 /// SHA-256 of its issued SD-CWT.
+#[cfg(test)]
 fn presented_receipt(plaintext: &[u8]) -> Result<String, &'static str> {
-    let presentation = sealed_presentation(plaintext)?;
+    let presentation = sealed_presentation(plaintext)?.presentation;
     let issued = issued_octets(&presentation)?;
     Ok(hex::encode(Sha256::digest(&issued)))
 }
@@ -404,9 +450,20 @@ fn head_len(n: usize) -> usize {
 }
 
 /// The plaintext map without the pad: the map head, two 5-octet keys, the
-/// array head, and the two byte strings.
+/// array head, and one byte string for each stored length. The array head is
+/// one octet; the forms read here hold two or three elements.
+fn unpadded_lens(lengths: &[usize]) -> usize {
+    let mut n = 1 + 5 + 1 + 5;
+    for length in lengths {
+        n += head_len(*length) + length;
+    }
+    n
+}
+
+/// The two-element plaintext map without the pad.
+#[cfg(test)]
 fn unpadded_len(presentation: usize, pq_half: usize) -> usize {
-    1 + 5 + 1 + head_len(presentation) + presentation + head_len(pq_half) + pq_half + 5
+    unpadded_lens(&[presentation, pq_half])
 }
 
 /// The smallest pad that brings `unpadded` octets, with the pad's own head, to a multiple of 1024.
@@ -419,8 +476,22 @@ fn pad_len(unpadded: usize) -> Option<usize> {
     })
 }
 
-/// The presentation of one padded sealed plaintext.
-fn sealed_presentation(octets: &[u8]) -> Result<Vec<u8>, &'static str> {
+/// One opened plaintext. A two-element form carries the PQ half. A compact
+/// triple sets `triple` and carries the detached issuer half and the holder half.
+struct SealedPlain {
+    presentation: Vec<u8>,
+    pq: Vec<u8>,
+    detached: Vec<u8>,
+    holder: Vec<u8>,
+    triple: bool,
+}
+
+/// The padded plaintext `{-71011: parts, -71012: pad}`. `parts` is
+/// `[presentation, pqHalf]` or the compact triple `[presentation,
+/// detachedIssuerHalf, holderPqHalf]`. The pad is the smallest run of zero
+/// octets that, with its own head, brings the map to a multiple of 1024
+/// octets, computed from the stored lengths.
+fn sealed_presentation(octets: &[u8]) -> Result<SealedPlain, &'static str> {
     if octets.len() > PLAINTEXT_MAX {
         return Err("disclosure-too-large");
     }
@@ -434,36 +505,136 @@ fn sealed_presentation(octets: &[u8]) -> Result<Vec<u8>, &'static str> {
     {
         return Err(PADDING);
     }
-    let (Some(pair), Some(pad)) = (value.get_int(LABEL_PRESENTATION), value.get_int(LABEL_PAD)) else {
+    let (Some(parts), Some(pad)) = (value.get_int(LABEL_PRESENTATION), value.get_int(LABEL_PAD)) else {
         return Err(PADDING);
     };
-    let Cbor::Array(pair) = pair else {
+    let Cbor::Array(list) = parts else {
         return Err(ENCODING);
     };
-    if pair.is_empty() || pair.len() > 2 {
+    if list.is_empty() || list.len() > 3 {
         return Err(ENCODING);
     }
-    let Cbor::Bytes(presentation) = &pair[0] else {
-        return Err(ENCODING);
-    };
-    let pq_half = match pair.get(1) {
-        None => return Err("pq-signature-missing"),
-        Some(Cbor::Bytes(pq_half)) if pq_half.is_empty() => return Err("pq-signature-missing"),
-        Some(Cbor::Bytes(pq_half)) => pq_half,
-        Some(_) => return Err(ENCODING),
-    };
+    let mut elems = Vec::with_capacity(list.len());
+    for item in list {
+        let Cbor::Bytes(octets) = item else {
+            return Err(ENCODING);
+        };
+        elems.push(octets.clone());
+    }
+    let holder_absent = elems.len() == 1
+        || (elems.len() == 2 && elems[1].is_empty())
+        || (elems.len() == 3 && elems[2].is_empty());
+    if holder_absent {
+        return Err("pq-signature-missing");
+    }
     let Cbor::Bytes(pad) = pad else {
         return Err(ENCODING);
     };
-    if !octets.len().is_multiple_of(PAD_BLOCK)
-        || pad_len(unpadded_len(presentation.len(), pq_half.len())) != Some(pad.len())
-    {
+    let lengths: Vec<usize> = elems.iter().map(Vec::len).collect();
+    if !octets.len().is_multiple_of(PAD_BLOCK) || pad_len(unpadded_lens(&lengths)) != Some(pad.len()) {
         return Err(PADDING);
     }
     if pad.iter().any(|octet| *octet != 0) {
         return Err(PADDING);
     }
-    Ok(presentation.clone())
+    let mut out = SealedPlain {
+        presentation: elems[0].clone(),
+        pq: Vec::new(),
+        detached: Vec::new(),
+        holder: Vec::new(),
+        triple: false,
+    };
+    if elems.len() == 2 {
+        out.pq = elems[1].clone();
+    } else {
+        out.triple = true;
+        out.detached = elems[1].clone();
+        out.holder = elems[2].clone();
+    }
+    Ok(out)
+}
+
+/// The compact triple: restore the issuer half's null payload from the issued
+/// SD-CWT, run the issuer check, then the holder half under claim -71101.
+fn verify_compact_triple(
+    presentation: &[u8],
+    detached: &[u8],
+    holder: &[u8],
+    issued: &[u8],
+    issuer_ed: &[u8],
+    issuer_pq: &[u8],
+) -> Result<(), &'static str> {
+    let restored = restore_issuer_half(detached, issued)?;
+    let pq = restored_pq_half(&restored.protected, &restored.payload, &restored.signature)?;
+    verify_issued_halves(issued, &pq, issuer_ed, issuer_pq)?;
+    let raw_key = holder_key_from_issued(issued)?;
+    check_holder_half(presentation, holder, &raw_key)
+}
+
+/// The two-element form. The issuer check is `verify_issued_halves`. A payload
+/// that names claim -71101 has no holder half here, so it is `pq-signature-missing`.
+fn verify_two_element(
+    pq_half: &[u8],
+    issued: &[u8],
+    issuer_ed: &[u8],
+    issuer_pq: &[u8],
+) -> Result<(), &'static str> {
+    let pq = parse_sign1(pq_half).map_err(|_| "pq-signature-bad")?;
+    verify_issued_halves(issued, &pq, issuer_ed, issuer_pq)?;
+    if issued_names_holder_key(issued) {
+        return Err("pq-signature-missing");
+    }
+    Ok(())
+}
+
+/// The issuer half with its payload restored. An unreadable protected header
+/// is the PQ half's decode refusal.
+fn restored_pq_half(protected: &[u8], payload: &[u8], signature: &[u8]) -> Result<Sign1, &'static str> {
+    let header = match decode(protected) {
+        Ok(map @ Cbor::Map(_)) => map,
+        _ => return Err("pq-signature-bad"),
+    };
+    Ok(Sign1 {
+        protected: protected.to_vec(),
+        header,
+        payload: payload.to_vec(),
+        signature: signature.to_vec(),
+    })
+}
+
+/// A detached issuer half whose payload is the CBOR null. Any other payload
+/// is `disclosure-encoding`. The payload here is the issued SD-CWT's.
+struct RestoredIssuer {
+    protected: Vec<u8>,
+    payload: Vec<u8>,
+    signature: Vec<u8>,
+}
+
+fn restore_issuer_half(detached: &[u8], issued: &[u8]) -> Result<RestoredIssuer, &'static str> {
+    let top = decode(detached).map_err(|_| ENCODING)?;
+    let Cbor::Array(arr) = top else {
+        return Err(ENCODING);
+    };
+    let [protected, unprotected, payload, signature] = arr.as_slice() else {
+        return Err(ENCODING);
+    };
+    let (Cbor::Bytes(protected), Cbor::Map(unprotected), Cbor::Bytes(signature)) =
+        (protected, unprotected, signature)
+    else {
+        return Err(ENCODING);
+    };
+    if !unprotected.is_empty() || !matches!(payload, Cbor::Null) || signature.is_empty() {
+        return Err(ENCODING);
+    }
+    let msg = parse_sign1(issued).map_err(|_| ENCODING)?;
+    if msg.payload.is_empty() {
+        return Err(ENCODING);
+    }
+    Ok(RestoredIssuer {
+        protected: protected.clone(),
+        payload: msg.payload,
+        signature: signature.clone(),
+    })
 }
 
 /// The issued SD-CWT a presentation carries in its protected `kcwt` (13),
@@ -598,3 +769,7 @@ mod tests {
         assert!(!oversized_string(&[0x9a, 0xff, 0xff, 0xff, 0xff]));
     }
 }
+
+#[cfg(test)]
+#[path = "sealed_issuer_tests.rs"]
+mod issuer_tests;
